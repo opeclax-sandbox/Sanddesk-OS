@@ -1,18 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowLeft, Braces, Check, ChevronDown, Code2, Command, File, FileJson, Folder, FolderOpen, HardDrive, Layers3, Play, Plus, RefreshCw, Search, Settings2, ShieldCheck, Terminal, X } from "lucide-react";
 import { Link } from "wouter";
+import { BrowserVirtualRuntime, cloudSandboxSeedEntries, type CloudSandboxEntry as Entry } from "@shared/cloudSandboxRuntime";
 
-type Entry = { path: string; kind: "file" | "folder"; content?: string };
 type Log = { command?: string; output: string; tone?: "muted" | "error" | "success" };
 
-const seed: Entry[] = [
-  { path: "/workspace", kind: "folder" },
-  { path: "/workspace/README.md", kind: "file", content: "# OPECLAX Workspace\n\nWelcome to your browser workspace.\n" },
-  { path: "/workspace/package.json", kind: "file", content: '{\n  "name": "my-workspace",\n  "private": true,\n  "version": "0.1.0"\n}\n' },
-  { path: "/workspace/src", kind: "folder" },
-  { path: "/workspace/src/index.ts", kind: "file", content: 'console.log("Hello from OPECLAX");\n' },
-  { path: "/workspace/config.json", kind: "file", content: '{\n  "runtime": "browser-virtual",\n  "network": false,\n  "persist": false\n}\n' },
-];
+const seed: Entry[] = cloudSandboxSeedEntries();
 
 const starter = [
   "OPECLAX Cloud Sandbox · browser workspace",
@@ -21,8 +14,9 @@ const starter = [
 ];
 
 export default function CloudSandbox() {
-  const [entries, setEntries] = useState<Entry[]>(seed);
-  const [cwd, setCwd] = useState("/workspace");
+  const runtimeRef = useRef(new BrowserVirtualRuntime(seed));
+  const [entries, setEntries] = useState<Entry[]>(runtimeRef.current.getEntries());
+  const [cwd, setCwd] = useState(runtimeRef.current.getCwd());
   const [command, setCommand] = useState("");
   const [logs, setLogs] = useState<Log[]>(starter.map(output => ({ output, tone: "muted" })));
   const [active, setActive] = useState<"terminal" | "files" | "json">("terminal");
@@ -38,41 +32,23 @@ export default function CloudSandbox() {
   const selectedEntry = entries.find(entry => entry.path === selected);
   const jsonValid = (() => { try { JSON.parse(jsonDraft); return true; } catch { return false; } })();
 
-  function resolvePath(target: string) {
-    if (!target || target === ".") return cwd;
-    if (target === "~") return "/home/opeclax";
-    if (target === "..") return cwd.slice(0, cwd.lastIndexOf("/")) || "/";
-    return target.startsWith("/") ? target.replace(/\/$/, "") : (cwd + "/" + target).replace(/\/+/g, "/");
-  }
-
   function runCommand(raw = command) {
     const input = raw.trim();
     if (!input) return;
-    const [name, ...args] = input.split(/\s+/);
-    let output = "";
-    let tone: Log["tone"] = "muted";
-    if (name === "help") output = "Available: help, pwd, ls, cd, echo, whoami, uname, date, cat, touch, mkdir, rm, clear, status\nFile writes are kept in this tab's in-memory workspace only.";
-    else if (name === "clear") { setLogs([]); setCommand(""); return; }
-    else if (name === "pwd") output = cwd;
-    else if (name === "whoami") output = "opeclax";
-    else if (name === "uname") output = "OPECLAX browser-virtual (not a Linux kernel)";
-    else if (name === "date") output = new Date().toString();
-    else if (name === "status") output = "Runtime: browser-virtual\nIsolation: browser JavaScript context\nNetwork: disabled\nPersistence: session memory\nLinux VM: not connected";
-    else if (name === "echo") output = input.slice(5);
-    else if (name === "ls") output = visibleEntries.map(e => e.kind === "folder" ? e.path.split("/").pop() + "/" : e.path.split("/").pop()).join("  ") || "(empty)";
-    else if (name === "cd") { const next = resolvePath(args[0] || "/workspace"); if (entries.some(e => e.path === next && e.kind === "folder") || next === "/") { setCwd(next); output = ""; } else { output = "cd: no such directory: " + next; tone = "error"; } }
-    else if (name === "cat") { const path = resolvePath(args[0] || ""); const file = entries.find(e => e.path === path && e.kind === "file"); if (file) output = file.content || ""; else { output = "cat: file not found: " + path; tone = "error"; } }
-    else if (name === "touch" || name === "mkdir") { const path = resolvePath(args[0] || (name === "touch" ? "new-file.txt" : "new-folder")); if (entries.some(e => e.path === path)) { output = name + ": already exists: " + path; tone = "error"; } else { setEntries(prev => [...prev, { path, kind: name === "mkdir" ? "folder" : "file", content: "" }]); output = name === "mkdir" ? "created directory " + path : "created file " + path; tone = "success"; } }
-    else if (name === "rm") { const path = resolvePath(args[0] || ""); if (!args[0]) { output = "rm: missing operand"; tone = "error"; } else { setEntries(prev => prev.filter(e => e.path !== path && !e.path.startsWith(path + "/"))); output = "removed " + path; tone = "success"; } }
-    else { output = name + ": command not available in browser-virtual shell. Type help."; tone = "error"; }
-    setLogs(prev => [...prev, { command: input, output, tone }]);
+    if (input === "clear") { setLogs([]); setCommand(""); return; }
+    const result = runtimeRef.current.execute(input);
+    setEntries(runtimeRef.current.getEntries());
+    setCwd(runtimeRef.current.getCwd());
+    setLogs(prev => [...prev, { command: input, output: result.output, tone: result.tone }]);
     setCommand("");
   }
 
   function saveJson() {
     if (!jsonValid) return;
-    setEntries(prev => prev.map(e => e.path === selected ? { ...e, content: jsonDraft } : e));
-    setLogs(prev => [...prev, { output: "Saved " + selected + " to the in-memory workspace.", tone: "success" }]);
+    if (runtimeRef.current.saveFile(selected, jsonDraft)) {
+      setEntries(runtimeRef.current.getEntries());
+      setLogs(prev => [...prev, { output: "Saved " + selected + " to the in-memory workspace.", tone: "success" }]);
+    }
   }
 
   return <main className="min-h-screen bg-[#070707] text-[#ededed]">
@@ -81,7 +57,7 @@ export default function CloudSandbox() {
       <div className="flex items-center gap-2 text-[11px] text-[#888]"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400"/><span>LOCAL VIRTUAL MODE</span><span className="hidden sm:inline border-l border-[#333] pl-2">NO VM CONNECTED</span></div>
     </header>
     <div className="mx-auto max-w-[1500px] p-3 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><div className="text-[11px] uppercase tracking-[.2em] text-[#777]">Development environment / Preview</div><h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">My Workspace</h1><p className="mt-1 text-sm text-[#888]">A unified browser workspace for files, shell commands and structured config.</p></div><div className="flex gap-2"><button onClick={() => {setEntries(seed);setCwd("/workspace");setLogs(starter.map(output=>({output,tone:"muted"})));}} className="flex h-9 items-center gap-2 border border-[#303030] px-3 text-xs text-[#aaa] hover:border-[#666] hover:text-white"><RefreshCw size={13}/> Reset workspace</button><button onClick={() => setShowHelp(v=>!v)} className="flex h-9 items-center gap-2 border border-[#303030] px-3 text-xs text-[#aaa] hover:text-white"><Command size={13}/> Shortcuts</button></div></div>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><div className="text-[11px] uppercase tracking-[.2em] text-[#777]">Development environment / Preview</div><h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">My Workspace</h1><p className="mt-1 text-sm text-[#888]">A unified browser workspace for files, shell commands and structured config.</p></div><div className="flex gap-2"><button onClick={() => { runtimeRef.current.reset(); setEntries(runtimeRef.current.getEntries()); setCwd(runtimeRef.current.getCwd()); setSelected("/workspace/config.json"); setJsonDraft(seed.find(x=>x.path.endsWith("config.json"))?.content ?? "{}"); setLogs(starter.map(output=>({output,tone:"muted"}))); }} className="flex h-9 items-center gap-2 border border-[#303030] px-3 text-xs text-[#aaa] hover:border-[#666] hover:text-white"><RefreshCw size={13}/> Reset workspace</button><button onClick={() => setShowHelp(v=>!v)} className="flex h-9 items-center gap-2 border border-[#303030] px-3 text-xs text-[#aaa] hover:text-white"><Command size={13}/> Shortcuts</button></div></div>
       <div className="grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="border border-[#282828] bg-[#0b0b0b]">
           <div className="flex h-11 items-center justify-between border-b border-[#252525] px-3"><span className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#777]">Workspace</span><button onClick={()=>setActive("files")} className="text-[#888] hover:text-white"><Plus size={15}/></button></div>
