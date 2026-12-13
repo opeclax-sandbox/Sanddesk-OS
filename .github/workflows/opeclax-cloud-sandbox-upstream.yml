@@ -1,0 +1,124 @@
+name: OPECLAX Cloud Sandbox - upstream CI
+# Re-run after Preview deployment secret setup.
+# Trigger validation after the repository secret was refreshed.
+
+on:
+  push:
+    branches:
+      - ci/cloud-sandbox-orchestrator
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact zskbot/opeclax-sandbox PR #23 commit to verify
+        required: true
+        type: string
+        default: d5ef4e9d47da94e9883cd851e70266d06c0fbcc0517ca2d43361588077e4c641
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opeclax-cloud-sandbox-upstream-ci
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify upstream PR #23 source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate exact source commit
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha || 'd5ef4e9d47da94e9883cd851e70266d06c0fbcc0517ca2d43361588077e4c641' }}
+        run: |
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40,64}$ ]]; then
+            echo "::error::source_sha must be a full Git commit SHA"
+            exit 1
+          fi
+          echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
+
+      - name: Download exact upstream commit archive
+        shell: bash
+        run: |
+          mkdir -p source
+          curl --fail --location --retry 3 \
+            "https://codeload.github.com/zskbot/opeclax-sandbox/tar.gz/$SOURCE_SHA" \
+            --output /tmp/opeclax-upstream.tar.gz
+          tar -xzf /tmp/opeclax-upstream.tar.gz --strip-components=1 -C source
+          test -s source/package.json
+          test -s source/pnpm-lock.yaml
+
+      - name: Record verified source identity
+        run: |
+          echo "Repository: zskbot/opeclax-sandbox"
+          echo "PR: #19"
+          echo "Commit: $SOURCE_SHA"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+
+      - name: Install locked dependencies
+        working-directory: source
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        working-directory: source
+        run: pnpm run check
+
+      - name: Run tests
+        working-directory: source
+        run: pnpm run test
+
+      - name: Build static Preview
+        working-directory: source
+        run: pnpm run build:static
+
+      - name: Verify build output
+        working-directory: source
+        run: test -s dist/public/index.html
+
+      - name: Upload verified Preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opeclax-cloud-sandbox-preview-${{ env.SOURCE_SHA }}
+          path: source/dist/public/
+          if-no-files-found: error
+          retention-days: 2
+
+  deploy-preview:
+    name: Deploy verified artifact to Cloudflare Pages Preview
+    needs: verify
+    if: ${{ needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    environment:
+      name: cloudflare-preview
+      url: https://opeclax-cloud-sandbox-preview.pages.dev
+    steps:
+      - name: Download verified artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: opeclax-cloud-sandbox-preview-${{ inputs.source_sha || 'd5ef4e9d47da94e9883cd851e70266d06c0fbcc0517ca2d43361588077e4c641' }}
+          path: dist/public
+
+      - name: Deploy Preview only
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: f9b95733a2be8ca3c74ae17151cd4e30
+          command: pages deploy dist/public --project-name=opeclax-cloud-sandbox-preview --branch=feat/cloud-sandbox-preview
+
+      - name: Skip deployment when token is not configured
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
+        run: echo "Verification passed. Configure CLOUDFLARE_API_TOKEN in this repository to enable Preview deployment.";
