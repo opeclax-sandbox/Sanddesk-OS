@@ -35,3 +35,8 @@ Start with the Webdev skill's default-template guide. Platform login, storage, p
 `server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
 
 Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+
+
+## Project branding
+
+The canonical Opeclax Sandbox mark is `assets/branding/opeclax-sandbox.svg`. The app shell uses the copy in `client/public/branding/`, while the GitHub Pages landing page uses `docs/assets/opeclax-sandbox.svg`. Project metadata is recorded in `brand.json`. Keep these copies in sync when the identity changes.
