@@ -49,3 +49,15 @@ button,
 
 /* Keep the desktop launcher and MVP controls consistently square. */
 button, [role="button"], [data-slot="button"], .desktop-icon { border-radius: 0 !important; }
+/* Square app-launcher controls and icon tiles: Terminal, Files, Code, Settings and every installed app. */
+.desktop-app,
+.desktop-app .desktop-icon {
+  border-radius: 0 !important;
+}
+
+/* Keep every desktop launcher and interactive control square-cornered. */
+button,
+[role="button"],
+[data-slot="button"],
+.desktop-app,
+.desktop-app .desktop-icon { border-radius: 0 !important; }

@@ -1,0 +1,48 @@
+name: Desktop Apps Validation
+
+on:
+  push:
+    branches:
+      - ci/desktop-apps-validation
+  pull_request:
+    paths:
+      - "client/src/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - ".github/workflows/desktop-apps-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-apps-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Typecheck, tests and static build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+          run_install: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: TypeScript check
+        run: pnpm check
+      - name: Unit tests
+        run: pnpm test
+      - name: Build static Preview
+        run: pnpm build:static

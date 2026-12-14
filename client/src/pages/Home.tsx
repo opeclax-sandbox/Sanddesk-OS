@@ -1,6 +1,7 @@
 import { ChangeEvent, Dispatch, FormEvent, KeyboardEvent, SetStateAction, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { FitAddon } from "@xterm/addon-fit";
+import DesktopToolWindow from "@/components/DesktopToolWindow";
 import { Terminal as XTerm } from "@xterm/xterm";
 import {
   AppWindow,
@@ -286,8 +287,7 @@ function TerminalWindow({ isMaximized, onMinimize, onToggleMaximize, onClose, en
 }
 
 function AppDialog({ app, onClose }: { app: DesktopApp; onClose: () => void }) {
-  const Icon = app.icon;
-  return <div className="dialog-backdrop" onClick={onClose}><section className="app-dialog" onClick={(event) => event.stopPropagation()}><button className="dialog-close" onClick={onClose} aria-label="Đóng"><X size={18} /></button><span className="dialog-icon"><Icon size={30} strokeWidth={1.9} /></span><p className="dialog-kicker">APPLICATION</p><h2>{app.name.replace("...", "")}</h2><p className="dialog-description">Đây là ứng dụng mô phỏng trong Sanddesk OS.</p><button className="dialog-action" onClick={onClose}>Mở desktop</button></section></div>;
+  return <DesktopToolWindow app={app.name} onClose={onClose} />;
 }
 
 function GoogleAssistantWindow({ onClose }: { onClose: () => void }) {
