@@ -35,3 +35,8 @@ Start with the Webdev skill's default-template guide. Platform login, storage, p
 `server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
 
 Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+
+
+## Agentic MVP Preview
+
+Open the Agent Hub from the desktop launcher or visit `/agents`. The MVP includes agent roster management, a node-based workflow editor, deterministic local simulation, and a timestamped run log. State is saved in browser localStorage. This first phase intentionally does not execute shell commands, control a GUI, call external APIs, or persist runs server-side.
