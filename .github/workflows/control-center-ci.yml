@@ -19,28 +19,31 @@ on:
     paths:
       - "client/**"
       - "server/**"
+      - "api/**"
       - "shared/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "vite.config.ts"
+      - "vercel.json"
+      - "tsconfig.json"
       - ".github/workflows/control-center-ci.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: control-center-ci-${{ github.event.pull_request.number }}
+  group: control-center-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      GIT_DEFAULT_HASH: sha256
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
