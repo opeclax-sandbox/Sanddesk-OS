@@ -63,7 +63,7 @@ async function gh(path: string, init: RequestInit = {}) {
 }
 function safePath(value: unknown): string {
   if (typeof value !== "string" || !value || value.length > 400 || value.startsWith("/") || value.includes("\\") ||
-      value.split("/").some(part => !part || part === "." || part === "..") || value.split("/").some(part => part === ".git")) {
+      value.split("/").some(part => !part || part === "." || part === "..") || value.split("/").some(part => part === ".git" || part === ".env" || (part.startsWith(".env.") && part !== ".env.example") || part.toLowerCase() === "secrets") || /\\.(pem|key|p12|pfx)$/i.test(value)) {
     fail(400, "invalid_path", "The requested repository path is invalid.");
   }
   return value;
