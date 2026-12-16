@@ -6,10 +6,13 @@ on:
     paths:
       - "client/**"
       - "server/**"
+      - "api/**"
       - "shared/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "vite.config.ts"
+      - "vercel.json"
+      - "tsconfig.json"
       - ".github/workflows/control-center-ci.yml"
   pull_request:
     branches: [main]
