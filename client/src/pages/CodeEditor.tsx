@@ -12,13 +12,6 @@ import "./CodeEditor.css";
 type EditorFile = { path: string; content: string; originalContent: string; language: string; sha: string };
 type RepoEntry = { path: string; sha: string; size: number };
 type PendingChange = { path: string; operation: "create" | "update" | "delete"; content: string };
-const seedFiles: EditorFile[] = [];\n/*
-  { path: "src/App.tsx", language: "tsx", content: 'import { useState } from "react";\n\nexport default function App() {\n  const [ready, setReady] = useState(false);\n\n  return (\n    <main className="app-shell">\n      <h1>Sanddesk workspace</h1>\n      <button onClick={() => setReady(true)}>\n        {ready ? "Workspace ready" : "Initialize workspace"}\n      </button>\n    </main>\n  );\n}\n' },
-  { path: "src/styles.css", language: "css", content: '.app-shell {\n  min-height: 100vh;\n  display: grid;\n  place-items: center;\n  background: #080808;\n  color: #f5f5f5;\n}\n' },
-  { path: "package.json", language: "json", content: '{\n  "name": "sanddesk-workspace",\n  "private": true,\n  "scripts": {\n    "dev": "vite",\n    "build": "vite build",\n    "test": "vitest run"\n  }\n}\n' },
-  { path: "README.md", language: "markdown", content: '# Sanddesk workspace\n\nA hybrid AI coding workspace.\n\n- Explore source files\n- Ask AI Agent for a reviewed patch\n- Use Copilot for focused code help\n' },
-];
-
 type ChatMessage = { role: "user" | "assistant"; content: string };
 export default function CodeEditor() {
   const [, setLocation] = useLocation();
