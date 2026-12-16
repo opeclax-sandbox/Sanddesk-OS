@@ -126,7 +126,7 @@ jobs:
             probeUrl.pathname = `/${probeDb}`;
             const db = await mysql.createConnection(probeUrl.toString());
             try {
-              const files = readdirSync("drizzle").filter((f) => /^\\d+_.*\\.sql$/.test(f)).sort();
+              const files = readdirSync("drizzle").filter((f) => /^\d+_.*\.sql$/.test(f)).sort();
               if (!files.length) throw new Error("No generated SQL migration file found.");
               for (const file of files) {
                 const sql = readFileSync(`drizzle/${file}`, "utf8");
