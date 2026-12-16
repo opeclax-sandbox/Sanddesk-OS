@@ -6,3 +6,36 @@
 .ide-repo-meta{padding:0 12px 8px;color:#6f6f6f;font-size:9px;letter-spacing:.02em}.ide-repo-message{padding:12px;color:#888;font-size:9px}.ide-repo-error{margin:8px;padding:9px;border:1px solid #633;background:#1b1010;color:#e0a0a0;font-size:9px;line-height:1.5;display:flex;gap:6px;align-items:flex-start}.ide-review-panel{display:flex;flex-direction:column;gap:8px;max-height:115px;overflow:auto}.ide-review-panel>strong{color:#ddd;font:10px/1.5 Inter,system-ui,sans-serif}.ide-diff-view{margin:0;padding:8px;border:1px solid #252525;background:#070707;color:#bdbdbd;white-space:pre;overflow:auto;font:9px/1.55 ui-monospace,monospace}.ide-review-actions{display:flex;justify-content:flex-end;gap:7px}.ide-review-actions button{min-height:27px;padding:0 10px;border:1px solid #444;background:#111;color:#ddd;font-size:9px;display:flex;align-items:center;gap:5px}.ide-review-actions button:last-child{background:#e8e8e8;color:#111;border-color:#e8e8e8}.ide-review-actions button:disabled{opacity:.4}.ide-review-summary{display:flex;justify-content:space-between;gap:10px;color:#999;font-size:9px}.ide-review-summary strong{color:#ddd}
 
 .ide-terminal-panel{display:flex;flex-direction:column;gap:8px;height:100%;min-height:0}.ide-terminal-panel pre{flex:1;min-height:35px;margin:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#bdbdbd;font:9px/1.5 ui-monospace,monospace}.ide-terminal-panel form{height:30px;flex:0 0 30px;display:flex;align-items:center;gap:8px;border:1px solid #303030;background:#080808;padding:0 6px;color:#aaa}.ide-terminal-panel form input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#eee;font:9px ui-monospace,monospace}.ide-terminal-panel form button{height:22px;padding:0 9px;border:1px solid #555;background:#ddd;color:#111;font-size:9px}.ide-terminal-panel form button:disabled{opacity:.4}
+
+
+/* Force the IDE into its mobile navigation model at every viewport size. */
+.ide-shell{width:min(100%,430px);min-height:100dvh;margin:0 auto;overflow:hidden;border-left:1px solid #202020;border-right:1px solid #202020}
+.ide-topbar{height:52px;flex-basis:52px;padding:0 16px;gap:8px}
+.ide-project{display:none}
+.ide-mobile-tabs{height:48px;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #303030;background:#0b0b0b}
+.ide-mobile-tabs button{min-height:44px;font-size:12px;gap:8px}
+.ide-workspace{display:block!important;min-height:calc(100dvh - 127px);position:relative}
+.ide-explorer,.ide-editor-column,.ide-assistant{display:none!important;min-height:calc(100dvh - 127px);border:0;}
+.ide-explorer.mobile-active,.ide-editor-column.mobile-active,.ide-assistant.mobile-active{display:flex!important}
+.ide-panel-title,.ide-assistant-header{height:48px;flex-basis:48px;padding:0 16px;font-size:10px}
+.ide-file-list button{height:44px;font-size:12px;padding:0 12px}
+.ide-search{height:40px;margin:8px 16px 12px;padding:0 12px}
+.ide-search input{font-size:12px}
+.ide-code-area{min-height:42dvh;grid-template-columns:36px minmax(0,1fr)}
+.ide-line-numbers,.ide-code-area textarea{font-size:12px;line-height:24px}
+.ide-code-area textarea{padding:16px 12px}
+.ide-bottom-panel{height:150px;flex-basis:150px}
+.ide-bottom-tabs{height:42px;gap:14px;padding:0 16px}
+.ide-bottom-tabs button{font-size:9px;min-height:40px}
+.ide-mode-switch{margin:12px 16px 0}
+.ide-mode-switch button{height:40px;font-size:11px}
+.ide-chat-scroll{padding:16px;min-height:180px}
+.ide-prompt-box{margin:0 16px 12px}
+.ide-prompt-box textarea{min-height:76px;padding:12px;font-size:12px}
+.ide-prompt-box>div{height:40px}
+.ide-prompt-box button{width:32px;height:32px}
+.ide-ai-footer{padding:0 16px 16px;font-size:9px}
+.ide-global-footer{height:27px;padding:0 16px;font-size:8px}
+.ide-statusbar{height:26px;padding:0 12px;font-size:8px;gap:10px}
+.ide-review-actions button{min-height:36px;padding:0 12px}
+.ide-terminal-panel form{height:38px;flex-basis:38px}.ide-terminal-panel form button{height:30px}
