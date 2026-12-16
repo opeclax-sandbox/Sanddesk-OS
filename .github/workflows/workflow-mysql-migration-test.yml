@@ -109,7 +109,51 @@ jobs:
       - name: Generate migration with Drizzle Kit
         run: pnpm exec drizzle-kit generate --name=workflow_builder
 
-      - name: Apply migration to disposable MySQL
+      - name: Diagnose generated SQL against isolated MySQL database
+        run: |
+          node --input-type=module <<'NODE'
+          import mysql from "mysql2/promise";
+          import { readFileSync, readdirSync } from "node:fs";
+          const base = new URL(process.env.DATABASE_URL);
+          const adminUrl = new URL(base);
+          adminUrl.pathname = "/";
+          const admin = await mysql.createConnection(adminUrl.toString());
+          const probeDb = "sanddesk_migration_probe";
+          try {
+            await admin.query(`DROP DATABASE IF EXISTS \`${probeDb}\``);
+            await admin.query(`CREATE DATABASE \`${probeDb}\``);
+            const probeUrl = new URL(process.env.DATABASE_URL);
+            probeUrl.pathname = `/${probeDb}`;
+            const db = await mysql.createConnection(probeUrl.toString());
+            try {
+              const files = readdirSync("drizzle").filter((f) => /^\\d+_.*\\.sql$/.test(f)).sort();
+              if (!files.length) throw new Error("No generated SQL migration file found.");
+              for (const file of files) {
+                const sql = readFileSync(`drizzle/${file}`, "utf8");
+                const statements = sql.split("--> statement-breakpoint").map((s) => s.trim()).filter(Boolean);
+                console.log(`Diagnosing ${file}: ${statements.length} statements`);
+                for (let i = 0; i < statements.length; i++) {
+                  try {
+                    await db.query(statements[i]);
+                    console.log(`[OK] ${file} statement ${i + 1}`);
+                  } catch (error) {
+                    console.error(`[MYSQL ERROR] ${file} statement ${i + 1}`);
+                    console.error({ code: error.code, errno: error.errno, sqlState: error.sqlState, sqlMessage: error.sqlMessage, message: error.message });
+                    console.error("Failing SQL:", statements[i]);
+                    throw error;
+                  }
+                }
+              }
+            } finally {
+              await db.end();
+            }
+          } finally {
+            await admin.query(`DROP DATABASE IF EXISTS \`${probeDb}\``);
+            await admin.end();
+          }
+          NODE
+
+      - name: Apply migration to disposable MySQL with Drizzle Kit
         run: pnpm exec drizzle-kit migrate
 
       - name: Verify tables and foreign keys
