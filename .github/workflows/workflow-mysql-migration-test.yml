@@ -1,0 +1,147 @@
+name: Workflow Builder MySQL Migration Test
+
+on:
+  push:
+    branches:
+      - feat/unified-ecosystem-control-center
+    paths:
+      - "drizzle/**"
+      - "drizzle.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/workflow-mysql-migration-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-mysql-migration-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migration-test:
+    name: Generate and test migration on disposable MySQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test_only_password
+          MYSQL_DATABASE: sanddesk_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ptest_only_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DATABASE_URL: mysql://root:test_only_password@127.0.0.1:3306/sanddesk_test
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/unified-ecosystem-control-center
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify isolated database target
+        run: |
+          node --input-type=module <<'NODE'
+          const url = new URL(process.env.DATABASE_URL);
+          if (url.hostname !== "127.0.0.1" || url.port !== "3306" || url.pathname !== "/sanddesk_test") {
+            throw new Error("Refusing to run: DATABASE_URL is not the disposable local MySQL service.");
+          }
+          console.log("DATABASE_URL target verified: disposable local MySQL service.");
+          NODE
+
+      - name: Verify pinned Drizzle Kit version
+        run: |
+          node --input-type=module <<'NODE'
+          import { createRequire } from "node:module";
+          const require = createRequire(import.meta.url);
+          const pkg = require("drizzle-kit/package.json");
+          if (pkg.version !== "0.31.11") {
+            throw new Error(`Expected drizzle-kit 0.31.11, found ${pkg.version}`);
+          }
+          console.log(`Using drizzle-kit ${pkg.version}`);
+          NODE
+
+      - name: Type-check schema
+        run: pnpm exec tsc --noEmit
+
+      - name: Generate migration with Drizzle Kit
+        run: pnpm exec drizzle-kit generate --name=workflow_builder
+
+      - name: Apply migration to disposable MySQL
+        run: pnpm exec drizzle-kit migrate
+
+      - name: Verify tables and foreign keys
+        run: |
+          node --input-type=module <<'NODE'
+          import mysql from "mysql2/promise";
+          const db = await mysql.createConnection(process.env.DATABASE_URL);
+          try {
+            const [rows] = await db.query(
+              "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()"
+            );
+            const actual = new Set(rows.map((row) => row.TABLE_NAME));
+            const expected = [
+              "users",
+              "workflows",
+              "integrations",
+              "workflowExecutions",
+              "workflowExecutionLogs",
+              "workflowApiKeys",
+              "__drizzle_migrations"
+            ];
+            const missing = expected.filter((name) => !actual.has(name));
+            if (missing.length) throw new Error("Missing tables: " + missing.join(", "));
+
+            const [keys] = await db.query(
+              "SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL"
+            );
+            const expectedKeys = [
+              ["workflows", "users"],
+              ["integrations", "users"],
+              ["workflowExecutions", "workflows"],
+              ["workflowExecutions", "users"],
+              ["workflowExecutionLogs", "workflowExecutions"],
+              ["workflowApiKeys", "workflows"],
+              ["workflowApiKeys", "users"]
+            ];
+            for (const [table, parent] of expectedKeys) {
+              if (!keys.some((key) => key.TABLE_NAME === table && key.REFERENCED_TABLE_NAME === parent)) {
+                throw new Error(`Missing foreign key from ${table} to ${parent}`);
+              }
+            }
+            console.log("Verified tables:", expected.join(", "));
+            console.log("Verified foreign-key relationships:", expectedKeys.length);
+          } finally {
+            await db.end();
+          }
+          NODE
+
+      - name: Upload generated migration for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: workflow-builder-drizzle-migration
+          path: |
+            drizzle/*.sql
+            drizzle/meta/**
+          if-no-files-found: error
+          retention-days: 14
