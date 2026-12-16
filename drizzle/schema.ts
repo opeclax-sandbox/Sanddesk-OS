@@ -1,17 +1,22 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import {
+  boolean,
+  index,
+  int,
+  json,
+  mysqlEnum,
+  mysqlTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from "drizzle-orm/mysql-core";
 
 /**
- * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
+ * Core user table backing the existing Sanddesk-OS auth flow.
+ * Keep IDs signed INT to preserve compatibility with users.id.
  */
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -22,7 +27,118 @@ export const users = mysqlTable("users", {
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 
+export const workflows = mysqlTable(
+  "workflows",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    userId: int("userId").notNull().references(() => users.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    name: varchar("name", { length: 255 }).notNull(),
+    description: text("description"),
+    nodes: json("nodes").$type<unknown[]>().notNull(),
+    edges: json("edges").$type<unknown[]>().notNull(),
+    visibility: mysqlEnum("visibility", ["private", "public"]).default("private").notNull(),
+    schemaVersion: int("schemaVersion").default(1).notNull(),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt", { fsp: 3 }).defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    userUpdatedIdx: index("workflows_user_updated_idx").on(table.userId, table.updatedAt),
+    visibilityIdx: index("workflows_visibility_idx").on(table.visibility),
+  }),
+);
+
+export const integrations = mysqlTable(
+  "integrations",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    userId: int("userId").notNull().references(() => users.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    name: varchar("name", { length: 255 }).notNull(),
+    type: varchar("type", { length: 100 }).notNull(),
+    configCiphertext: text("configCiphertext").notNull(),
+    isManaged: boolean("isManaged").default(false).notNull(),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt", { fsp: 3 }).defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    userIdx: index("integrations_user_idx").on(table.userId),
+  }),
+);
+
+export const workflowExecutions = mysqlTable(
+  "workflowExecutions",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    workflowId: varchar("workflowId", { length: 64 })
+      .notNull()
+      .references(() => workflows.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    userId: int("userId").notNull().references(() => users.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    status: mysqlEnum("status", ["pending", "running", "success", "error", "cancelled"])
+      .default("pending")
+      .notNull(),
+    input: json("input").$type<unknown>(),
+    output: json("output").$type<unknown>(),
+    error: text("error"),
+    startedAt: timestamp("startedAt", { fsp: 3 }),
+    completedAt: timestamp("completedAt", { fsp: 3 }),
+    durationMs: int("durationMs", { unsigned: true }),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    workflowCreatedIdx: index("workflowExecutions_workflow_created_idx").on(table.workflowId, table.createdAt),
+    userCreatedIdx: index("workflowExecutions_user_created_idx").on(table.userId, table.createdAt),
+    statusIdx: index("workflowExecutions_status_idx").on(table.status),
+  }),
+);
+
+export const workflowExecutionLogs = mysqlTable(
+  "workflowExecutionLogs",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    executionId: varchar("executionId", { length: 64 })
+      .notNull()
+      .references(() => workflowExecutions.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    nodeId: varchar("nodeId", { length: 255 }),
+    nodeName: varchar("nodeName", { length: 255 }),
+    nodeType: varchar("nodeType", { length: 100 }),
+    status: mysqlEnum("status", ["pending", "running", "success", "error"]).default("pending").notNull(),
+    input: json("input").$type<unknown>(),
+    output: json("output").$type<unknown>(),
+    error: text("error"),
+    startedAt: timestamp("startedAt", { fsp: 3 }),
+    completedAt: timestamp("completedAt", { fsp: 3 }),
+    durationMs: int("durationMs", { unsigned: true }),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    executionCreatedIdx: index("workflowExecutionLogs_execution_created_idx").on(table.executionId, table.createdAt),
+    nodeIdx: index("workflowExecutionLogs_node_idx").on(table.nodeId),
+  }),
+);
+
+export const workflowApiKeys = mysqlTable(
+  "workflowApiKeys",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    userId: int("userId").notNull().references(() => users.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    name: varchar("name", { length: 255 }).notNull(),
+    keyHash: varchar("keyHash", { length: 255 }).notNull(),
+    keyPrefix: varchar("keyPrefix", { length: 32 }).notNull(),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+    lastUsedAt: timestamp("lastUsedAt", { fsp: 3 }),
+    expiresAt: timestamp("expiresAt", { fsp: 3 }),
+    revokedAt: timestamp("revokedAt", { fsp: 3 }),
+  },
+  (table) => ({
+    keyHashUnique: uniqueIndex("workflowApiKeys_keyHash_unique").on(table.keyHash),
+    userIdx: index("workflowApiKeys_user_idx").on(table.userId),
+  }),
+);
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
-
-// TODO: Add your tables here
+export type Workflow = typeof workflows.$inferSelect;
+export type InsertWorkflow = typeof workflows.$inferInsert;
+export type Integration = typeof integrations.$inferSelect;
+export type WorkflowExecution = typeof workflowExecutions.$inferSelect;
+export type WorkflowExecutionLog = typeof workflowExecutionLogs.$inferSelect;
+export type WorkflowApiKey = typeof workflowApiKeys.$inferSelect;
