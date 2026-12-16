@@ -15,7 +15,14 @@ type PendingChange = { path: string; operation: "create" | "update" | "delete"; 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 export default function CodeEditor() {
   const [, setLocation] = useLocation();
-  const [files, setFiles] = useState<EditorFile[]>([]);\n  const [treeFiles, setTreeFiles] = useState<RepoEntry[]>([]);\n  const [baseSha, setBaseSha] = useState("");\n  const [repoLoading, setRepoLoading] = useState(false);\n  const [repoError, setRepoError] = useState("");\n  const [pendingChanges, setPendingChanges] = useState<PendingChange[]>([]);\n  const [patchSummary, setPatchSummary] = useState("");\n  const [applyPending, setApplyPending] = useState(false);
+  const [files, setFiles] = useState<EditorFile[]>([]);
+  const [treeFiles, setTreeFiles] = useState<RepoEntry[]>([]);
+  const [baseSha, setBaseSha] = useState("");
+  const [repoLoading, setRepoLoading] = useState(false);
+  const [repoError, setRepoError] = useState("");
+  const [pendingChanges, setPendingChanges] = useState<PendingChange[]>([]);
+  const [patchSummary, setPatchSummary] = useState("");
+  const [applyPending, setApplyPending] = useState(false);
   const [activePath, setActivePath] = useState("");
   const [mode, setMode] = useState<"agent" | "copilot">("agent");
   const [prompt, setPrompt] = useState("");
