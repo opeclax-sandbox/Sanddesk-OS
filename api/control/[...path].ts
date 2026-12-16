@@ -3,7 +3,7 @@ type ApiRequest = IncomingMessage & { body?: unknown };
 import { parse as parseCookieHeader } from "cookie";
 import { randomUUID } from "node:crypto";
 import { COOKIE_NAME } from "../../shared/const";
-import { sdk } from "../../server/_core/sdk";
+import { jwtVerify } from "jose";
 import { isUuid, normalizeSlug } from "./validation";
 
 type DbRow = Record<string, unknown>;
@@ -50,9 +50,25 @@ async function requireIdentity(req: ApiRequest): Promise<SessionIdentity> {
   const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ")
     ? authorization.slice(7).trim()
     : undefined;
-  const session = await sdk.verifySession(cookieToken || bearer);
-  if (!session?.openId) throw new ApiError(401, "unauthorized", "A valid signed-in session is required.");
-  return { openId: session.openId };
+  const token = cookieToken || bearer;
+  if (!token) throw new ApiError(401, "unauthorized", "A valid signed-in session is required.");
+  let payload: Record<string, unknown>;
+  try {
+    const verified = await jwtVerify(token, new TextEncoder().encode(process.env.MANUS_JWT_SECRET), {
+      algorithms: ["HS256"],
+    });
+    payload = verified.payload as Record<string, unknown>;
+  } catch {
+    throw new ApiError(401, "unauthorized", "A valid signed-in session is required.");
+  }
+  if (
+    typeof payload.openId !== "string" || !payload.openId ||
+    typeof payload.appId !== "string" || payload.appId !== process.env.MANUS_PROJECT_ID ||
+    typeof payload.name !== "string"
+  ) {
+    throw new ApiError(401, "unauthorized", "A valid signed-in session is required.");
+  }
+  return { openId: payload.openId };
 }
 
 function getDatabaseUrl(): string {
