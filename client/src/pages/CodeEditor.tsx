@@ -6,7 +6,7 @@ import {
   Settings2, Sparkles, Terminal, X,
 } from "lucide-react";
 import { useLocation } from "wouter";
-import { trpc } from "@/lib/trpc";
+import { COOKIE_NAME } from "@shared/const";
 import "./CodeEditor.css";
 
 type EditorFile = { path: string; content: string; language: string };
@@ -29,20 +29,44 @@ export default function CodeEditor() {
   const [filter, setFilter] = useState("");
   const [mobilePane, setMobilePane] = useState<"files" | "editor" | "ai">("editor");
   const [copied, setCopied] = useState(false);
+  const [aiPending, setAiPending] = useState(false);
   const activeFile = files.find(file => file.path === activePath) ?? files[0];
   const dirty = files.some((file, index) => file.content !== seedFiles.find(seed => seed.path === file.path)?.content);
   const visibleFiles = useMemo(() => files.filter(file => file.path.toLowerCase().includes(filter.toLowerCase())), [files, filter]);
-  const chat = trpc.ai.chat.useMutation({
-    onSuccess: result => setMessages(previous => [...previous, { role: "assistant", content: result.answer }]),
-    onError: error => setMessages(previous => [...previous, { role: "assistant", content: `AI request failed: ${error.message}. Check the Manus AI provider configuration and your signed-in session.` }]),
-  });
   const updateCode = (content: string) => setFiles(previous => previous.map(file => file.path === activePath ? { ...file, content } : file));
   const sendPrompt = () => {
     const value = prompt.trim();
-    if (!value || chat.isPending) return;
+    if (!value || aiPending) return;
     setMessages(previous => [...previous, { role: "user", content: value }]);
     setPrompt("");
-    chat.mutate({ prompt: value, code: activeFile.content, filePath: activeFile.path, mode });
+    setAiPending(true);
+    void (async () => {
+      try {
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        try {
+          const raw = sessionStorage.getItem("manus-cookie");
+          if (raw) {
+            const prefix = COOKIE_NAME + "=";
+            const pair = raw.split(";").find(item => item.trim().startsWith(prefix));
+            const token = pair?.trim().slice(prefix.length);
+            if (token) headers.Authorization = "Bearer " + token;
+          }
+        } catch { /* Cookie session remains the primary auth path. */ }
+        const response = await fetch("/api/ai/chat", {
+          method: "POST",
+          credentials: "include",
+          headers,
+          body: JSON.stringify({ prompt: value, code: activeFile.content, filePath: activeFile.path, mode }),
+        });
+        const payload = await response.json() as { answer?: string; error?: { message?: string } };
+        if (!response.ok) throw new Error(payload.error?.message || "Request failed (" + response.status + ")");
+        setMessages(previous => [...previous, { role: "assistant", content: payload.answer || "AI returned an empty response." }]);
+      } catch (error) {
+        setMessages(previous => [...previous, { role: "assistant", content: "AI request failed: " + (error instanceof Error ? error.message : "Unknown error") }]);
+      } finally {
+        setAiPending(false);
+      }
+    })();
   };
   const copyLast = async () => {
     const last = [...messages].reverse().find(message => message.role === "assistant");
@@ -84,8 +108,8 @@ export default function CodeEditor() {
           <div className="ide-assistant-header"><div><Sparkles size={16}/><strong>AI ASSISTANT</strong></div><button className="ide-mini-button" title="Clear chat" onClick={()=>setMessages([])}><X size={14}/></button></div>
           <div className="ide-mode-switch"><button className={mode==="agent"?"active":""} onClick={()=>setMode("agent")}><Bot size={13}/> Agent</button><button className={mode==="copilot"?"active":""} onClick={()=>setMode("copilot")}><Code2 size={13}/> Copilot</button></div>
           <div className="ide-mode-description">{mode==="agent"?"Plan multi-file changes and request reviewable unified diffs.":"Explain, complete and refactor the active code selection."}</div>
-          <div className="ide-chat-scroll">{messages.length===0?<div className="ide-ai-empty"><span className="ide-ai-orb"><Sparkles size={20}/></span><strong>{mode==="agent"?"What should we build?":"What are you coding?"}</strong><p>{mode==="agent"?"Describe a task. The agent will inspect the active file context and propose a plan and patch for review.":"Ask for an explanation, code completion or a focused refactor."}</p><div className="ide-prompts"><button onClick={()=>setPrompt("Review this file and identify correctness, security and maintainability issues.")}>Review this file</button><button onClick={()=>setPrompt("Explain this code and suggest a cleaner implementation.")}>Explain this code</button><button onClick={()=>setPrompt("Propose a safe refactor and return a unified diff.")}>Refactor with a diff</button></div></div>:messages.map((message,index)=><article key={index} className={`ide-message ${message.role}`}><div className="ide-message-label">{message.role==="user"?"YOU":"SANDDESK AI"}</div><pre>{message.content}</pre></article>)}{chat.isPending&&<div className="ide-thinking"><span/><span/><span/> AI is thinking</div>}</div>
-          <form className="ide-prompt-box" onSubmit={event=>{event.preventDefault();sendPrompt();}}><textarea value={prompt} onChange={event=>setPrompt(event.target.value)} placeholder={mode==="agent"?"Describe a feature or change...":"Ask Copilot about this code..."} rows={3}/><div><span>Context: {activeFile.path}</span><button type="submit" disabled={!prompt.trim()||chat.isPending}><Send size={14}/></button></div></form>
+          <div className="ide-chat-scroll">{messages.length===0?<div className="ide-ai-empty"><span className="ide-ai-orb"><Sparkles size={20}/></span><strong>{mode==="agent"?"What should we build?":"What are you coding?"}</strong><p>{mode==="agent"?"Describe a task. The agent will inspect the active file context and propose a plan and patch for review.":"Ask for an explanation, code completion or a focused refactor."}</p><div className="ide-prompts"><button onClick={()=>setPrompt("Review this file and identify correctness, security and maintainability issues.")}>Review this file</button><button onClick={()=>setPrompt("Explain this code and suggest a cleaner implementation.")}>Explain this code</button><button onClick={()=>setPrompt("Propose a safe refactor and return a unified diff.")}>Refactor with a diff</button></div></div>:messages.map((message,index)=><article key={index} className={`ide-message ${message.role}`}><div className="ide-message-label">{message.role==="user"?"YOU":"SANDDESK AI"}</div><pre>{message.content}</pre></article>)}{aiPending&&<div className="ide-thinking"><span/><span/><span/> AI is thinking</div>}</div>
+          <form className="ide-prompt-box" onSubmit={event=>{event.preventDefault();sendPrompt();}}><textarea value={prompt} onChange={event=>setPrompt(event.target.value)} placeholder={mode==="agent"?"Describe a feature or change...":"Ask Copilot about this code..."} rows={3}/><div><span>Context: {activeFile.path}</span><button type="submit" disabled={!prompt.trim()||aiPending}><Send size={14}/></button></div></form>
           <div className="ide-ai-footer"><span>AI calls require a signed-in session and Manus AI provider configuration.</span><button onClick={copyLast} disabled={!messages.some(message=>message.role==="assistant")}><Copy size={12}/>{copied?"Copied":"Copy response"}</button></div>
         </aside>
       </div>
