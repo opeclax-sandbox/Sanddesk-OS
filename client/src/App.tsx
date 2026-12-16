@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import CloudSandbox from "./pages/CloudSandbox";
 import ControlCenter from "./pages/ControlCenter";
+import CodeEditor from "./pages/CodeEditor";
 
 function Router() {
   return (
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/cloud" component={CloudSandbox} />
       <Route path="/control" component={ControlCenter} />
+      <Route path="/ide" component={CodeEditor} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
