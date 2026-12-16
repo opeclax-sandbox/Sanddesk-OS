@@ -36,7 +36,7 @@ async function gh(path: string, init: RequestInit = {}) {
 }
 function validPath(path: unknown): path is string {
   return typeof path === "string" && path.length > 0 && path.length <= 400 && !path.startsWith("/") && !path.includes("\\") &&
-    !path.split("/").some(part => !part || part === "." || part === ".." || part.startsWith(".git"));
+    !path.split("/").some(part => !part || part === "." || part === ".." || part === ".git");
 }
 function parseBody(req: Req): any {
   if (req.body && typeof req.body === "object" && !Array.isArray(req.body)) return req.body;
@@ -63,6 +63,14 @@ export default async function applyChanges(req: Req, res: ServerResponse) {
     if (ref.object?.sha !== body.baseSha) fail(409, "stale_base", "The branch changed after the patch was generated. Reload files and generate the patch again.");
     const baseSha = ref.object.sha;
     const baseCommit = await gh(`/repos/${OWNER}/${REPO}/git/commits/${baseSha}`);
+    const currentTree = await gh(`/repos/${OWNER}/${REPO}/git/trees/${baseCommit.tree.sha}?recursive=1`);
+    if (currentTree.truncated) fail(502, "tree_truncated", "Could not verify the current file paths.");
+    const existingPaths = new Set<string>((currentTree.tree ?? []).filter((entry: any) => entry.type === "blob").map((entry: any) => entry.path));
+    for (const change of changes) {
+      const exists = existingPaths.has(change.path);
+      if (change.operation === "create" && exists) fail(409, "file_already_exists", "Cannot create a file that already exists: " + change.path);
+      if ((change.operation === "update" || change.operation === "delete") && !exists) fail(409, "file_missing", "The target file no longer exists: " + change.path);
+    }
     const tree: Array<Record<string, unknown>> = [];
     for (const change of changes) {
       if (change.operation === "delete") {
