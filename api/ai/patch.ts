@@ -81,7 +81,7 @@ export default async function proposePatch(req: Req, res: ServerResponse) {
       responseFormat: { type: "json_schema", json_schema: { name: "sanddesk_patch", strict: true, schema } }
     });
     const raw = result.choices?.[0]?.message?.content;
-    const text = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.filter(part => part.type === "text").map(part => part.text).join("\n") : "";
+    const text = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.filter((part): part is { type: "text"; text: string } => part.type === "text").map(part => part.text).join("\n") : "";
     let proposal: any;
     try { proposal = JSON.parse(text); } catch { fail(502, "invalid_ai_patch", "AI returned a patch that could not be parsed."); }
     if (!proposal || typeof proposal.summary !== "string" || !Array.isArray(proposal.changes) || proposal.changes.length < 1 || proposal.changes.length > 20) fail(502, "invalid_ai_patch", "AI returned an invalid patch proposal.");
