@@ -85,6 +85,7 @@ CREATE TABLE `workflowExecutionLogs` (
 
 CREATE TABLE `workflowApiKeys` (
   `id` varchar(64) NOT NULL,
+  `workflowId` varchar(64) NOT NULL,
   `userId` int NOT NULL,
   `name` varchar(255) NOT NULL,
   `keyHash` varchar(255) NOT NULL,
@@ -95,7 +96,10 @@ CREATE TABLE `workflowApiKeys` (
   `revokedAt` timestamp(3) NULL,
   CONSTRAINT `workflowApiKeys_pk` PRIMARY KEY (`id`),
   CONSTRAINT `workflowApiKeys_keyHash_unique` UNIQUE (`keyHash`),
+  KEY `workflowApiKeys_workflow_idx` (`workflowId`),
   KEY `workflowApiKeys_user_idx` (`userId`),
+  CONSTRAINT `workflowApiKeys_workflow_fk` FOREIGN KEY (`workflowId`) REFERENCES `workflows` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `workflowApiKeys_user_fk` FOREIGN KEY (`userId`) REFERENCES `users` (`id`)
     ON DELETE RESTRICT ON UPDATE CASCADE
 );
