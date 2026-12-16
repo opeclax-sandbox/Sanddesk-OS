@@ -1,6 +1,16 @@
 name: Control Center CI
 
 on:
+  push:
+    branches: [feat/unified-ecosystem-control-center]
+    paths:
+      - "client/**"
+      - "server/**"
+      - "shared/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
+      - ".github/workflows/control-center-ci.yml"
   pull_request:
     branches: [main]
     paths:
