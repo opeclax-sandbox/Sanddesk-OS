@@ -63,7 +63,7 @@ async function gh(path: string, init: RequestInit = {}) {
 }
 function safePath(value: unknown): string {
   if (typeof value !== "string" || !value || value.length > 400 || value.startsWith("/") || value.includes("\\") ||
-      value.split("/").some(part => !part || part === "." || part === "..") || value.split("/").some(part => part.startsWith(".git"))) {
+      value.split("/").some(part => !part || part === "." || part === "..") || value.split("/").some(part => part === ".git")) {
     fail(400, "invalid_path", "The requested repository path is invalid.");
   }
   return value;
@@ -81,7 +81,7 @@ export default async function githubExplorer(req: Req, res: ServerResponse) {
       if (typeof baseSha !== "string") fail(502, "invalid_branch_ref", "GitHub did not return the active branch commit.");
       const data = await gh(`/repos/${OWNER}/${REPO}/git/trees/${baseSha}?recursive=1`);
       if (data.truncated) fail(502, "tree_truncated", "GitHub returned a truncated repository tree.");
-      const files = (data.tree ?? []).filter((entry: any) => entry.type === "blob" && typeof entry.path === "string" && !entry.path.split("/").some((part: string) => part.startsWith("." ) && part !== ".well-known"))
+      const files = (data.tree ?? []).filter((entry: any) => entry.type === "blob" && typeof entry.path === "string" && !entry.path.split("/").some((part: string) => part === ".git"))
         .filter((entry: any) => !entry.path.endsWith(".lock") && (entry.size ?? 0) <= 250000)
         .map((entry: any) => ({ path: entry.path, sha: entry.sha, size: entry.size ?? 0 }));
       return reply(res, 200, { repository: OWNER + "/" + REPO, branch: BRANCH, baseSha, files, count: files.length });
