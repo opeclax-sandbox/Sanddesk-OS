@@ -76,10 +76,20 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { createRequire } from "node:module";
+          import { readFileSync } from "node:fs";
+          import { dirname, join } from "node:path";
           const require = createRequire(import.meta.url);
-          const pkg = require("drizzle-kit/package.json");
-          if (pkg.version !== "0.31.11") {
-            throw new Error(`Expected drizzle-kit 0.31.11, found ${pkg.version}`);
+          let dir = dirname(require.resolve("drizzle-kit"));
+          let pkg;
+          while (dir !== dirname(dir)) {
+            try {
+              const candidate = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+              if (candidate.name === "drizzle-kit") { pkg = candidate; break; }
+            } catch {}
+            dir = dirname(dir);
+          }
+          if (pkg?.version !== "0.31.11") {
+            throw new Error(`Expected drizzle-kit 0.31.11, found ${pkg?.version ?? "not found"}`);
           }
           console.log(`Using drizzle-kit ${pkg.version}`);
           NODE
