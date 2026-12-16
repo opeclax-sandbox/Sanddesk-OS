@@ -12,6 +12,8 @@
     "test": "vitest run",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "db:migrate": "drizzle-kit migrate",
+    "db:workflow:generate": "drizzle-kit generate --config=drizzle.workflow-postgres.config.ts",
+    "db:workflow:migrate": "drizzle-kit migrate --config=drizzle.workflow-postgres.config.ts",
     "dev:static": "vite --host 0.0.0.0 --port ${PORT:-3000} --strictPort",
     "build:static": "vite build",
     "pages:sync": "node scripts/sync-github-pages.mjs",
@@ -19,6 +21,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1164.0",
+    "@neondatabase/serverless": "^1.0.2",
     "@aws-sdk/s3-request-presigner": "^3.1164.0",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
