@@ -23,7 +23,7 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 export default function CodeEditor() {
   const [, setLocation] = useLocation();
   const [files, setFiles] = useState<EditorFile[]>([]);\n  const [treeFiles, setTreeFiles] = useState<RepoEntry[]>([]);\n  const [baseSha, setBaseSha] = useState("");\n  const [repoLoading, setRepoLoading] = useState(false);\n  const [repoError, setRepoError] = useState("");\n  const [pendingChanges, setPendingChanges] = useState<PendingChange[]>([]);\n  const [patchSummary, setPatchSummary] = useState("");\n  const [applyPending, setApplyPending] = useState(false);
-  const [activePath, setActivePath] = useState(seedFiles[0].path);
+  const [activePath, setActivePath] = useState("");
   const [mode, setMode] = useState<"agent" | "copilot">("agent");
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -162,12 +162,6 @@ export default function CodeEditor() {
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   };
-  const addFile = () => {
-    const path = `src/new-file-${files.length + 1}.ts`;
-    setFiles(previous => [...previous, { path, language: "typescript", content: "// Start writing here\n" }]);
-    setActivePath(path);
-    setMobilePane("editor");
-  };
   return (
     <main className="ide-shell">
       <header className="ide-topbar">
@@ -185,7 +179,7 @@ export default function CodeEditor() {
           <div className="ide-explorer-footer"><GitBranch size={13}/> {treeFiles.length} files <span>{dirty?"Modified":"Synced"}</span></div>
         </aside>
         <section className={`ide-editor-column ${mobilePane==="editor"?"mobile-active":""}`}>
-          <div className="ide-tabs"><div className="ide-file-tab"><FileCode2 size={14}/>{activeFile.path.split("/").pop()}{activeFile.content!==activeFile.originalContent&&<i/>}<button onClick={()=>setActivePath(seedFiles[0].path)} aria-label="Close tab"><X size={12}/></button></div><div className="ide-editor-actions"><span>{activeFile.language.toUpperCase()}</span><button title="Run checks in isolated sandbox" onClick={()=>setPanel("terminal")}><Play size={13}/></button><button title="Maximize editor"><Maximize2 size={13}/></button></div></div>
+          <div className="ide-tabs"><div className="ide-file-tab"><FileCode2 size={14}/>{activeFile.path.split("/").pop()}{activeFile.content!==activeFile.originalContent&&<i/>}<button onClick={()=>setActivePath(files[0]?.path ?? "")} aria-label="Close tab"><X size={12}/></button></div><div className="ide-editor-actions"><span>{activeFile.language.toUpperCase()}</span><button title="Run checks in isolated sandbox" onClick={()=>setPanel("terminal")}><Play size={13}/></button><button title="Maximize editor"><Maximize2 size={13}/></button></div></div>
           <div className="ide-editor-meta"><span>{activeFile.path}</span><span>UTF-8&nbsp; · &nbsp;LF&nbsp; · &nbsp;{activeFile.content.split("\n").length} lines</span></div>
           <div className="ide-code-area"><div className="ide-line-numbers">{activeFile.content.split("\n").map((_, index)=><span key={index}>{index+1}</span>)}</div><textarea aria-label="Code editor" spellCheck={false} value={activeFile.content} onChange={event=>updateCode(event.target.value)} /></div>
           <div className="ide-bottom-panel"><div className="ide-bottom-tabs"><button className={panel==="assistant"?"active":""} onClick={()=>setPanel("assistant")}><MessageSquare size={13}/> PROBLEMS</button><button className={panel==="terminal"?"active":""} onClick={()=>setPanel("terminal")}><Terminal size={13}/> TERMINAL</button><button className={panel==="review"?"active":""} onClick={()=>setPanel("review")}><GitPullRequest size={13}/> REVIEW {pendingChanges.length?`(${pendingChanges.length})`:""}</button><button className="ide-collapse" onClick={()=>setPanel(panel==="terminal"?"assistant":"terminal")}><ArrowDown size={13}/></button></div><div className="ide-bottom-content">{panel==="terminal"?<><span className="ide-muted">$</span> Terminal runtime is not connected. No commands have been executed.</>:panel==="review"?<div className="ide-review-panel"><strong>{patchSummary || "No patch awaiting review"}</strong>{pendingChanges.length>0&&<><pre className="ide-diff-view">{pendingChanges.map(change=>diffFor(change)).join("\n\n")}</pre><div className="ide-review-actions"><button onClick={discardPatch} disabled={applyPending}>Discard</button><button onClick={()=>void applyPatch()} disabled={applyPending}><Check size={13}/>{applyPending?"Applying…":"Apply reviewed patch"}</button></div></>}</div>:<><span className="ide-muted">GitHub repository connected</span> · Agent changes require review before Apply.</>}</div></div>
