@@ -25,6 +25,9 @@ export default function CodeEditor() {
   const [mobilePane, setMobilePane] = useState<"files" | "editor" | "ai">("editor");
   const [copied, setCopied] = useState(false);
   const [aiPending, setAiPending] = useState(false);
+  const [terminalCommand, setTerminalCommand] = useState("pnpm test");
+  const [terminalPending, setTerminalPending] = useState(false);
+  const [terminalOutput, setTerminalOutput] = useState("Vercel Sandbox terminal is ready to initialize.");
   const activeFile = files.find(file => file.path === activePath) ?? files[0] ?? { path: activePath || "Select a file", content: "", originalContent: "", language: "text", sha: "" };
   const dirty = files.some(file => file.content !== file.originalContent);
   const visibleFiles = useMemo(() => treeFiles.filter(file => file.path.toLowerCase().includes(filter.toLowerCase())), [treeFiles, filter]);
@@ -114,6 +117,26 @@ export default function CodeEditor() {
   };
   const discardPatch = () => { setPendingChanges([]); setPatchSummary(""); setPanel("assistant"); };
 
+  const runTerminal = () => {
+    const command = terminalCommand.trim();
+    if (!command || terminalPending) return;
+    setTerminalPending(true);
+    setTerminalOutput("$ " + command + "\nConnecting to isolated Vercel Sandbox…");
+    void (async () => {
+      try {
+        const response = await fetch("/api/ide/terminal", {
+          method: "POST", credentials: "include", headers: headers(),
+          body: JSON.stringify({ command }),
+        });
+        const payload = await response.json() as { exitCode?: number; stdout?: string; stderr?: string; truncated?: boolean; error?: { message?: string } };
+        if (!response.ok) throw new Error(payload.error?.message || "Terminal request failed.");
+        setTerminalOutput("$ " + command + "\n" + (payload.stdout || "") + (payload.stderr ? "\n[stderr]\n" + payload.stderr : "") + "\n[exit code " + payload.exitCode + "]" + (payload.truncated ? "\n[output truncated]" : ""));
+      } catch (error) {
+        setTerminalOutput("$ " + command + "\nTerminal error: " + (error instanceof Error ? error.message : "Unknown error"));
+      } finally { setTerminalPending(false); }
+    })();
+  };
+
   const sendPrompt = () => {
     const value = prompt.trim();
     if (!value || aiPending) return;
@@ -175,7 +198,7 @@ export default function CodeEditor() {
           <div className="ide-tabs"><div className="ide-file-tab"><FileCode2 size={14}/>{activeFile.path.split("/").pop()}{activeFile.content!==activeFile.originalContent&&<i/>}<button onClick={()=>setActivePath(files[0]?.path ?? "")} aria-label="Close tab"><X size={12}/></button></div><div className="ide-editor-actions"><span>{activeFile.language.toUpperCase()}</span><button title="Run checks in isolated sandbox" onClick={()=>setPanel("terminal")}><Play size={13}/></button><button title="Maximize editor"><Maximize2 size={13}/></button></div></div>
           <div className="ide-editor-meta"><span>{activeFile.path}</span><span>UTF-8&nbsp; · &nbsp;LF&nbsp; · &nbsp;{activeFile.content.split("\n").length} lines</span></div>
           <div className="ide-code-area"><div className="ide-line-numbers">{activeFile.content.split("\n").map((_, index)=><span key={index}>{index+1}</span>)}</div><textarea aria-label="Code editor" spellCheck={false} value={activeFile.content} onChange={event=>updateCode(event.target.value)} /></div>
-          <div className="ide-bottom-panel"><div className="ide-bottom-tabs"><button className={panel==="assistant"?"active":""} onClick={()=>setPanel("assistant")}><MessageSquare size={13}/> PROBLEMS</button><button className={panel==="terminal"?"active":""} onClick={()=>setPanel("terminal")}><Terminal size={13}/> TERMINAL</button><button className={panel==="review"?"active":""} onClick={()=>setPanel("review")}><GitPullRequest size={13}/> REVIEW {pendingChanges.length?`(${pendingChanges.length})`:""}</button><button className="ide-collapse" onClick={()=>setPanel(panel==="terminal"?"assistant":"terminal")}><ArrowDown size={13}/></button></div><div className="ide-bottom-content">{panel==="terminal"?<><span className="ide-muted">$</span> Terminal runtime is not connected. No commands have been executed.</>:panel==="review"?<div className="ide-review-panel"><strong>{patchSummary || "No patch awaiting review"}</strong>{pendingChanges.length>0&&<><pre className="ide-diff-view">{pendingChanges.map(change=>diffFor(change)).join("\n\n")}</pre><div className="ide-review-actions"><button onClick={discardPatch} disabled={applyPending}>Discard</button><button onClick={()=>void applyPatch()} disabled={applyPending}><Check size={13}/>{applyPending?"Applying…":"Apply reviewed patch"}</button></div></>}</div>:<><span className="ide-muted">GitHub repository connected</span> · Agent changes require review before Apply.</>}</div></div>
+          <div className="ide-bottom-panel"><div className="ide-bottom-tabs"><button className={panel==="assistant"?"active":""} onClick={()=>setPanel("assistant")}><MessageSquare size={13}/> PROBLEMS</button><button className={panel==="terminal"?"active":""} onClick={()=>setPanel("terminal")}><Terminal size={13}/> TERMINAL</button><button className={panel==="review"?"active":""} onClick={()=>setPanel("review")}><GitPullRequest size={13}/> REVIEW {pendingChanges.length?`(${pendingChanges.length})`:""}</button><button className="ide-collapse" onClick={()=>setPanel(panel==="terminal"?"assistant":"terminal")}><ArrowDown size={13}/></button></div><div className="ide-bottom-content">{panel==="terminal"?<div className="ide-terminal-panel"><pre>{terminalOutput}</pre><form onSubmit={event=>{event.preventDefault();runTerminal();}}><span>$</span><input value={terminalCommand} onChange={event=>setTerminalCommand(event.target.value)} placeholder="Enter a shell command…" disabled={terminalPending}/><button type="submit" disabled={!terminalCommand.trim()||terminalPending}>{terminalPending?"Running…":"Run"}</button></form></div>:panel==="review"?<div className="ide-review-panel"><strong>{patchSummary || "No patch awaiting review"}</strong>{pendingChanges.length>0&&<><pre className="ide-diff-view">{pendingChanges.map(change=>diffFor(change)).join("\n\n")}</pre><div className="ide-review-actions"><button onClick={discardPatch} disabled={applyPending}>Discard</button><button onClick={()=>void applyPatch()} disabled={applyPending}><Check size={13}/>{applyPending?"Applying…":"Apply reviewed patch"}</button></div></>}</div>:<><span className="ide-muted">GitHub repository connected</span> · Agent changes require review before Apply.</>}</div></div>
           <div className="ide-statusbar"><span><GitBranch size={12}/> feat/unified-ecosystem-control-center</span><span>{dirty?"● Unsaved local edits":"No local edits"}</span><span>Ln 1, Col 1</span><span>{activeFile.language}</span></div>
         </section>
         <aside className={`ide-assistant ${mobilePane==="ai"?"mobile-active":""}`}>
