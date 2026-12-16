@@ -10,6 +10,15 @@ on:
       - "package.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/workflow-mysql-migration-test.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "drizzle/**"
+      - "drizzle.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/workflow-mysql-migration-test.yml"
   workflow_dispatch:
 
 permissions:
