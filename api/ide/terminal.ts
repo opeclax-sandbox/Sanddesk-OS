@@ -43,6 +43,8 @@ function sandboxName(openId: string) {
   const digest = createHash("sha256").update(openId).digest("hex").slice(0, 24);
   return "sanddesk-ide-" + digest;
 }
+export const config = { maxDuration: 60 };
+
 export default async function terminalApi(req: Req, res: ServerResponse) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return reply(res, 405, { error: { code: "method_not_allowed" } }); }
   try {
@@ -65,8 +67,8 @@ export default async function terminalApi(req: Req, res: ServerResponse) {
       networkPolicy: "allow-all",
     });
     const result = await sandbox.runCommand({
-      cmd: "bash",
-      args: ["-lc", body.command],
+      cmd: "timeout",
+      args: ["45s", "bash", "-lc", body.command],
       cwd: WORKDIR,
     });
     const stdout = await result.stdout();
