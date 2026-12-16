@@ -29,12 +29,12 @@ Timestamps are stored as timezone-aware instants at millisecond precision. Appli
 
 ## Tables and relationships
 
-Six tables are created: `workflows`, `integrations`, `workflowExecutions`, `workflowExecutionLogs`, and `workflowApiKeys`, plus the three enum types. There are five data tables in this initial migration; there is no `users` table. Internal relationships are retained:
+Five data tables are created: `workflows`, `integrations`, `workflowExecutions`, `workflowExecutionLogs`, and `workflowApiKeys`, plus three enum types. There is no `users` table. Internal relationships are retained:
 - executions → workflows (RESTRICT)
 - execution logs → executions (CASCADE)
 - API keys → workflows (CASCADE)
 
-The owner identity is indexed where owner-scoped listing/lookup is expected. The draft intentionally does not add a workflowApiKeys/workflow index absent from the source Drizzle schema.
+The owner identity is indexed where owner-scoped listing/lookup is expected. The migration intentionally does not add a workflowApiKeys/workflow index absent from the source Drizzle schema.
 
 ## Migration safety
 
