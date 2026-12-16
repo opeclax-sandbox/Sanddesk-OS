@@ -39,7 +39,7 @@ export const workflows = mysqlTable(
     visibility: mysqlEnum("visibility", ["private", "public"]).default("private").notNull(),
     schemaVersion: int("schemaVersion").default(1).notNull(),
     createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
-    updatedAt: timestamp("updatedAt", { fsp: 3 }).defaultNow().onUpdateNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
   (table) => ({
     userUpdatedIdx: index("workflows_user_updated_idx").on(table.userId, table.updatedAt),
@@ -57,7 +57,7 @@ export const integrations = mysqlTable(
     configCiphertext: text("configCiphertext").notNull(),
     isManaged: boolean("isManaged").default(false).notNull(),
     createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
-    updatedAt: timestamp("updatedAt", { fsp: 3 }).defaultNow().onUpdateNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
   (table) => ({
     userIdx: index("integrations_user_idx").on(table.userId),
