@@ -76,12 +76,15 @@ export default async function githubExplorer(req: Req, res: ServerResponse) {
     const query = req.query ?? {};
     const action = typeof query.action === "string" ? query.action : "tree";
     if (action === "tree") {
-      const data = await gh(`/repos/${OWNER}/${REPO}/git/trees/${encodeURIComponent(BRANCH)}?recursive=1`);
+      const ref = await gh(`/repos/${OWNER}/${REPO}/git/ref/heads/${encodeURIComponent(BRANCH)}`);
+      const baseSha = ref.object?.sha;
+      if (typeof baseSha !== "string") fail(502, "invalid_branch_ref", "GitHub did not return the active branch commit.");
+      const data = await gh(`/repos/${OWNER}/${REPO}/git/trees/${baseSha}?recursive=1`);
       if (data.truncated) fail(502, "tree_truncated", "GitHub returned a truncated repository tree.");
       const files = (data.tree ?? []).filter((entry: any) => entry.type === "blob" && typeof entry.path === "string" && !entry.path.split("/").some((part: string) => part.startsWith("." ) && part !== ".well-known"))
         .filter((entry: any) => !entry.path.endsWith(".lock") && (entry.size ?? 0) <= 250000)
         .map((entry: any) => ({ path: entry.path, sha: entry.sha, size: entry.size ?? 0 }));
-      return reply(res, 200, { repository: OWNER + "/" + REPO, branch: BRANCH, files, count: files.length });
+      return reply(res, 200, { repository: OWNER + "/" + REPO, branch: BRANCH, baseSha, files, count: files.length });
     }
     if (action === "file") {
       const path = safePath(query.path);
