@@ -36,7 +36,7 @@ async function gh(path: string, init: RequestInit = {}) {
 }
 function validPath(path: unknown): path is string {
   return typeof path === "string" && path.length > 0 && path.length <= 400 && !path.startsWith("/") && !path.includes("\\") &&
-    !path.split("/").some(part => !part || part === "." || part === ".." || part === ".git");
+    !path.split("/").some(part => !part || part === "." || part === ".." || part === ".git" || part === ".env" || (part.startsWith(".env.") && part !== ".env.example") || part.toLowerCase() === "secrets") && !/\\.(pem|key|p12|pfx)$/i.test(path);
 }
 function parseBody(req: Req): any {
   if (req.body && typeof req.body === "object" && !Array.isArray(req.body)) return req.body;
