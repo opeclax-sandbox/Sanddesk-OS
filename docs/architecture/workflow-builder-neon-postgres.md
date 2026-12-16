@@ -46,3 +46,23 @@ The owner identity is indexed where owner-scoped listing/lookup is expected. The
 6. Only then request explicit approval for production Neon migration.
 
 No production migration has been run by adding these files.
+
+
+## Adapter implementation and isolated branch validation
+
+The application adapter is `server/workflow-db.ts` and uses Drizzle's Neon HTTP driver. It reads only `WORKFLOW_DATABASE_URL`; it does not fall back to `DATABASE_URL` or share the MySQL pool. Callers obtain the database together with the owner identity from the authenticated Sanddesk user via `getWorkflowDbForUser(user)`.
+
+A Vitest unit file, `server/workflow-db.test.ts`, covers the missing dedicated URL guard and authenticated identity requirement.
+
+### Neon disposable-branch smoke test (2026-12-17)
+
+- Project: `divine-poetry-63262547`
+- Parent: `br-cold-river-bigmlqcp`
+- Temporary branch: `br-crimson-rain-biq48h0a` (`workflow-builder-pg-validation-20261217`)
+- Applied the checked-in DDL to the temporary branch only.
+- Verified: 5 Workflow Builder tables, 3 enum types, 3 internal foreign keys, 10 indexes, and 2 non-negative duration CHECK constraints.
+- Inserted smoke-test rows into all five tables and read them back successfully, including JSONB data and FK-linked execution/log/key rows.
+- Confirmed the parent branch still had 0 Workflow Builder tables and retained 2 `audit_events` rows.
+- Deleted the temporary branch after validation.
+
+This was a database DDL/CRUD smoke test using the Neon SQL connector. It did not execute the TypeScript adapter against a live connection, run the Vitest suite, regenerate Drizzle migrations, or validate the package lockfile. Those checks remain pending. No migration was applied to the parent branch.
