@@ -40,6 +40,9 @@ jobs:
     env:
       DATABASE_URL: mysql://root:test_only_password@127.0.0.1:3306/sanddesk_test
     steps:
+      - name: Configure Git object format for repository
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Checkout feature branch
         uses: actions/checkout@v4
         with:
