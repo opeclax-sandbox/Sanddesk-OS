@@ -1,4 +1,5 @@
-import type { Request, Response } from "express";
+import type { IncomingMessage, ServerResponse } from "node:http";
+type ApiRequest = IncomingMessage & { body?: unknown };
 import { parse as parseCookieHeader } from "cookie";
 import { randomUUID } from "node:crypto";
 import { COOKIE_NAME } from "../../shared/const";
@@ -14,17 +15,19 @@ class ApiError extends Error {
   }
 }
 
-function json(res: Response, status: number, body: unknown) {
-  res.status(status).json(body);
+function json(res: ServerResponse, status: number, body: unknown) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.end(JSON.stringify(body));
 }
 
-function getRequestId(req: Request): string {
+function getRequestId(req: ApiRequest): string {
   const value = req.headers["x-request-id"];
   if (typeof value === "string" && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)) return value;
   return randomUUID();
 }
 
-function getBody(req: Request): Record<string, unknown> {
+function getBody(req: ApiRequest): Record<string, unknown> {
   if (req.body && typeof req.body === "object" && !Array.isArray(req.body)) return req.body as Record<string, unknown>;
   if (typeof req.body === "string") {
     try {
@@ -37,7 +40,7 @@ function getBody(req: Request): Record<string, unknown> {
   return {};
 }
 
-async function requireIdentity(req: Request): Promise<SessionIdentity> {
+async function requireIdentity(req: ApiRequest): Promise<SessionIdentity> {
   if (!process.env.MANUS_JWT_SECRET || !process.env.MANUS_PROJECT_ID) {
     throw new ApiError(503, "auth_not_configured", "Authentication is not configured for this Preview environment.");
   }
@@ -146,7 +149,7 @@ function optionalDescription(value: unknown): string | null {
   return value.trim() || null;
 }
 
-async function handle(req: Request, res: Response) {
+async function handle(req: ApiRequest, res: ServerResponse) {
   const url = new URL(req.url || "/", "https://sanddesk.invalid");
   const segments = url.pathname.replace(/^\/api\/control\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   const method = (req.method || "GET").toUpperCase();
@@ -280,7 +283,7 @@ async function handle(req: Request, res: Response) {
   throw new ApiError(404, "not_found", "API route was not found.");
 }
 
-export default async function controlApi(req: Request, res: Response) {
+export default async function controlApi(req: ApiRequest, res: ServerResponse) {
   try {
     await handle(req, res);
   } catch (error) {
