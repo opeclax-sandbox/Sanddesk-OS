@@ -119,6 +119,7 @@ export const workflowApiKeys = mysqlTable(
   "workflowApiKeys",
   {
     id: varchar("id", { length: 64 }).primaryKey(),
+    workflowId: varchar("workflowId", { length: 64 }).notNull().references(() => workflows.id, { onDelete: "cascade", onUpdate: "cascade" }),
     userId: int("userId").notNull().references(() => users.id, { onDelete: "restrict", onUpdate: "cascade" }),
     name: varchar("name", { length: 255 }).notNull(),
     keyHash: varchar("keyHash", { length: 255 }).notNull(),
