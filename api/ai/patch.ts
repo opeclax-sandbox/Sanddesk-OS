@@ -88,7 +88,7 @@ export default async function proposePatch(req: Req, res: ServerResponse) {
     const known = new Set(files.map(file => file.path));
     const seen = new Set<string>();
     for (const change of proposal.changes) {
-      if (!change || typeof change.path !== "string" || change.path.startsWith("/") || change.path.includes("..") || change.path.includes("\\") || seen.has(change.path)) fail(502, "invalid_ai_patch", "AI returned an unsafe or duplicate file path.");
+      if (!change || typeof change.path !== "string" || change.path.startsWith("/") || change.path.split("/").some((part: string) => !part || part === "." || part === ".." || part === ".git") || change.path.includes("\\") || seen.has(change.path)) fail(502, "invalid_ai_patch", "AI returned an unsafe or duplicate file path.");
       seen.add(change.path);
       if (!["create", "update", "delete"].includes(change.operation) || typeof change.content !== "string") fail(502, "invalid_ai_patch", "AI returned an unsupported file operation.");
       if (change.operation === "update" && !known.has(change.path)) fail(502, "invalid_ai_patch", "AI attempted to update a file outside the supplied context.");
