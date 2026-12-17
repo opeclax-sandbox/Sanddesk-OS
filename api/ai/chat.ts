@@ -1,8 +1,4 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { parse as parseCookieHeader } from "cookie";
-import { jwtVerify } from "jose";
-import { COOKIE_NAME } from "../../shared/const";
-import { invokeLLM } from "../../server/_core/llm";
 
 type ApiRequest = IncomingMessage & { body?: unknown };
 type ChatBody = { prompt?: unknown; code?: unknown; filePath?: unknown; mode?: unknown };
@@ -22,25 +18,36 @@ function parseBody(req: ApiRequest): ChatBody {
   return {};
 }
 
-async function verifySession(req: ApiRequest) {
-  const secret = process.env.MANUS_JWT_SECRET;
-  const projectId = process.env.MANUS_PROJECT_ID;
-  if (!secret || !projectId) throw Object.assign(new Error("Authentication is not configured."), { status: 503 });
-  const cookieHeader = typeof req.headers.cookie === "string" ? req.headers.cookie : "";
-  const cookieToken = parseCookieHeader(cookieHeader)[COOKIE_NAME];
-  const authorization = req.headers.authorization;
-  const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  const token = cookieToken || bearer;
-  if (!token) throw Object.assign(new Error("A signed-in session is required."), { status: 401 });
-  try {
-    const verified = await jwtVerify(token, new TextEncoder().encode(secret), { algorithms: ["HS256"] });
-    const payload = verified.payload;
-    if (typeof payload.openId !== "string" || !payload.openId || payload.appId !== projectId || typeof payload.name !== "string") {
-      throw new Error("Invalid session claims");
-    }
-  } catch {
-    throw Object.assign(new Error("A valid signed-in session is required."), { status: 401 });
+function localReview(prompt: string, code: string, filePath: string): string {
+  const lines = code.split("\n");
+  const findings: string[] = [];
+  const checks: Array<[RegExp, string]> = [
+    [/\\beval\\s*\\(/, "Uses eval(); avoid executing dynamically constructed code."],
+    [/\\bnew Function\\s*\\(/, "Uses the Function constructor; this can execute arbitrary code."],
+    [/\\bTODO\\b|\\bFIXME\\b/, "Contains TODO/FIXME markers that may represent unfinished work."],
+    [/\\bany\\b/, "Contains the TypeScript any type; consider a narrower type."],
+    [/console\\.(log|debug)\\s*\\(/, "Contains console logging; remove sensitive or noisy output before release."],
+    [/process\\.env\\.[A-Z0-9_]+/, "Reads environment configuration; verify required variables are documented and validated."],
+    [/dangerouslySetInnerHTML/, "Uses dangerouslySetInnerHTML; sanitize untrusted content before rendering."],
+    [/\\bfetch\\s*\\(/, "Makes network requests; verify error handling, timeouts, and response validation."],
+  ];
+  for (const [pattern, message] of checks) if (pattern.test(code)) findings.push("- " + message);
+  const promptLower = prompt.toLowerCase();
+  const asksReview = /review|audit|check|security|bug|lỗi|kiểm tra|đánh giá/.test(promptLower);
+  const asksExplain = /explain|what does|how does|giải thích|là gì/.test(promptLower);
+  const asksRefactor = /refactor|clean|improve|tối ưu|sửa|fix/.test(promptLower);
+  const header = "Local mode · no Manus API key or external AI provider is used.\nFile: " + (filePath || "(unspecified)") + "\n";
+  if (!code.trim()) return header + "\nNo code context was supplied. Open a text file or paste code into the editor, then ask again.";
+  if (asksReview || asksRefactor) {
+    const result = findings.length ? findings.join("\n") : "- No matches found in the built-in static checks.";
+    return header + "\nStatic review results (" + lines.length + " lines):\n" + result +
+      "\n\nThis is a deterministic local check, not an AI-generated security audit. Review the code and tests before applying changes.";
   }
+  if (asksExplain) {
+    const preview = lines.slice(0, 24).map((line, index) => String(index + 1).padStart(3, " ") + "  " + line).join("\n");
+    return header + "\nThe file contains " + lines.length + " lines and " + code.length + " characters. The local assistant cannot infer full program behavior without executing the project. First 24 lines:\n\n" + preview;
+  }
+  return header + "\nAvailable local actions: static review, identify common risky patterns, count lines, and show a source preview. No external model is connected, so this mode does not generate novel code or claim to understand the full repository.\n\nRequest received: " + prompt.slice(0, 1000);
 }
 
 export default async function aiChat(req: ApiRequest, res: ServerResponse) {
@@ -48,42 +55,27 @@ export default async function aiChat(req: ApiRequest, res: ServerResponse) {
     res.setHeader("Allow", "POST");
     return json(res, 405, { error: { code: "method_not_allowed", message: "Use POST." } });
   }
-  try {
-    await verifySession(req);
-    const body = parseBody(req);
-    if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 8000) {
-      return json(res, 400, { error: { code: "invalid_prompt", message: "Prompt must contain 1 to 8000 characters." } });
-    }
-    if (body.code !== undefined && (typeof body.code !== "string" || body.code.length > 16000)) {
-      return json(res, 400, { error: { code: "invalid_code_context", message: "Code context is too large." } });
-    }
-    if (body.mode !== "agent" && body.mode !== "copilot") {
-      return json(res, 400, { error: { code: "invalid_mode", message: "Mode must be agent or copilot." } });
-    }
-    if (!process.env.MANUS_API_URL || !process.env.MANUS_API_KEY) {
-      return json(res, 503, { error: { code: "ai_provider_not_configured", message: "Manus AI provider credentials are not configured for this Preview." } });
-    }
-    const system = body.mode === "agent"
-      ? "You are Sanddesk AI Agent, a careful senior software engineer. Analyze the supplied repository context and request. Return a concise plan, risks, and when code changes are requested provide a unified diff in a fenced diff block. Never claim to have edited files, run commands, tests, or deployed anything. The user must review and apply changes."
-      : "You are Sanddesk AI Copilot. Help explain, complete, refactor, and debug the selected code. Give focused suggestions and code snippets. Never claim to have changed files or executed code. When an interactive structured preview materially improves the answer, append one ```spec block at the end. The block is JSONL RFC 6902 patches, one JSON object per line, starting from {\"root\":\"\",\"elements\":{}}. Use add/replace/remove operations with JSON Pointer paths. Supported elements: Heading(props: title, optional icon related|edit|arrow-right); Stack(props: direction vertical|horizontal, gap xs|sm|md|lg, children); Button(props: text, optional icon and variant default|outline|ghost|link|secondary, on.press.action=submitQuery with params.query); Grid(props: columns 1|2|3|4, optional gap and responsive, children); Card(optional props.href); Text(props.text, optional tone default|muted and weight normal|semibold); Badge(props.text); Image(props.src HTTPS URL, optional sourceUrl/title/description/aspectRatio 1:1|16:9|4:3). All children are element IDs. Only submitQuery is an allowed action. Do not include HTML, scripts, event handlers, or other actions. The root must exist and every child ID must resolve. Omit the spec block when it adds no value.";
-    const context = [
-      typeof body.filePath === "string" ? "Active file: " + body.filePath.slice(0, 240) : "",
-      typeof body.code === "string" && body.code ? "Selected editor content:\n" + body.code : "",
-      "Request:\n" + body.prompt.trim(),
-    ].filter(Boolean).join("\n\n");
-    const result = await invokeLLM({ messages: [{ role: "system", content: system }, { role: "user", content: context }], maxTokens: 1800 });
-    const content = result.choices?.[0]?.message?.content;
-    const answer = typeof content === "string"
-      ? content
-      : Array.isArray(content)
-        ? content.filter((part): part is { type: "text"; text: string } => part.type === "text").map(part => part.text).join("\n")
-        : "";
-    if (!answer.trim()) return json(res, 502, { error: { code: "empty_ai_response", message: "AI provider returned an empty response." } });
-    return json(res, 200, { answer, model: result.model });
-  } catch (error) {
-    const status = typeof error === "object" && error !== null && "status" in error && typeof error.status === "number" ? error.status : 502;
-    const message = status === 401 ? "A valid signed-in session is required." : status === 503 ? "Authentication or AI provider configuration is incomplete." : "AI provider request failed. Check the Preview runtime logs.";
-    console.error("[AI Chat API]", status, error instanceof Error ? error.message : "unknown error");
-    return json(res, status, { error: { code: status === 401 ? "unauthorized" : status === 503 ? "service_not_configured" : "ai_request_failed", message } });
+  const body = parseBody(req);
+  if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 8000) {
+    return json(res, 400, { error: { code: "invalid_prompt", message: "Prompt must contain 1 to 8000 characters." } });
   }
+  if (body.code !== undefined && (typeof body.code !== "string" || body.code.length > 16000)) {
+    return json(res, 400, { error: { code: "invalid_code_context", message: "Code context is too large." } });
+  }
+  if (body.mode !== "agent" && body.mode !== "copilot") {
+    return json(res, 400, { error: { code: "invalid_mode", message: "Mode must be agent or copilot." } });
+  }
+  if (body.mode === "agent") {
+    return json(res, 200, {
+      answer: "Local Agent mode is active without external AI credentials. Automatic multi-file patch generation is unavailable in this mode. Edit files directly in the editor, inspect the diff, and use the existing reviewed-apply workflow when repository authorization is available.",
+      provider: "local",
+      capabilities: ["direct-editor-editing", "local-static-review"],
+    });
+  }
+  const answer = localReview(
+    body.prompt.trim(),
+    typeof body.code === "string" ? body.code : "",
+    typeof body.filePath === "string" ? body.filePath.slice(0, 240) : "",
+  );
+  return json(res, 200, { answer, provider: "local", capabilities: ["static-review", "source-preview", "basic-pattern-checks"] });
 }
