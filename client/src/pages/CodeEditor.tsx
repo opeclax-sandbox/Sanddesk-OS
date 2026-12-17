@@ -134,9 +134,7 @@ export default function CodeEditor() {
     const result = terminalRuntime.current.execute(command);
     const cwd = terminalRuntime.current.getCwd();
     setTerminalOutput(
-      "Browser virtual shell · no Linux VM\\n$ " + command + "\\n" +
-      (result.output || (result.tone === "error" ? "" : "(no output)")) +
-      "\\n[" + (result.tone === "error" ? "error" : "browser-virtual") + " · " + cwd + "]"
+      ["Browser virtual shell · no Linux VM", "$ " + command, result.output || (result.tone === "error" ? "" : "(no output)"), "[" + (result.tone === "error" ? "error" : "browser-virtual") + " · " + cwd + "]"].join("\n")
     );
     setTerminalPending(false);
   };
