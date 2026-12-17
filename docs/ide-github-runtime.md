@@ -5,10 +5,9 @@ The IDE is pinned to `opeclax-sandbox/Sanddesk-OS` and branch `feat/unified-ecos
 ## Required Vercel Preview variables
 
 - `GITHUB_TOKEN`: fine-grained GitHub token scoped only to this repository, with **Contents: Read and write**. The token stays server-side; never prefix it with `VITE_`.
-- Existing Manus session variables: `MANUS_PROJECT_ID`, `MANUS_JWT_SECRET`.
 - Existing AI provider variables: `MANUS_API_URL`, `MANUS_API_KEY`.
 
-The Explorer reads the Git tree and individual text files through authenticated Vercel Functions. Agent produces structured file changes that the UI renders as a unified diff. Apply creates one Git commit using Git Data API and updates only the pinned feature branch with a non-force ref update. Every apply request includes the exact base commit SHA; stale proposals are rejected. Create/update/delete paths are checked against the current branch tree before commit.
+The Explorer reads the Git tree and individual text files through Vercel Functions. Access to both Explorer and Apply is enforced by the project's Vercel SSO deployment protection (currently enabled for all deployment types); do not disable or bypass that protection. These two routes no longer verify Manus session JWTs and do not read `MANUS_JWT_SECRET` or `MANUS_PROJECT_ID`. Agent produces structured file changes that the UI renders as a unified diff. Apply creates one Git commit using Git Data API and updates only the pinned feature branch with a non-force ref update. Every apply request includes the exact base commit SHA; stale proposals are rejected. Create/update/delete paths are checked against the current branch tree before commit.
 
 ## Terminal runtime
 
