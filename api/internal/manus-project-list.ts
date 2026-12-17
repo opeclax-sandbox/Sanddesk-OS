@@ -28,7 +28,7 @@ export default async function manusProjectList(req: Req, res: ServerResponse) {
   }
 
   const apiKey = process.env.MANUS_API_KEY;
-  const apiBase = (process.env.MANUS_API_URL ?? "").replace(/\\/+$/, "");
+  const apiBase = (process.env.MANUS_API_URL ?? "").replace(/\/+$/, "");
   if (!apiKey || !apiBase) return reply(res, 503, { error: "manus_credentials_missing" });
 
   try {
