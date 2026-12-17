@@ -1,7 +1,4 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { parse as parseCookieHeader } from "cookie";
-import { jwtVerify } from "jose";
-import { COOKIE_NAME } from "../../shared/const";
 
 type Req = IncomingMessage & { body?: unknown };
 const OWNER = "opeclax-sandbox";
@@ -13,19 +10,6 @@ function reply(res: ServerResponse, status: number, payload: unknown) {
   res.statusCode = status; res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(payload));
 }
 function fail(status: number, code: string, message: string): never { throw Object.assign(new Error(message), { status, code }); }
-async function auth(req: Req) {
-  const secret = process.env.MANUS_JWT_SECRET, projectId = process.env.MANUS_PROJECT_ID;
-  if (!secret || !projectId) fail(503, "auth_not_configured", "Session authentication is not configured.");
-  const cookieToken = parseCookieHeader(typeof req.headers.cookie === "string" ? req.headers.cookie : "")[COOKIE_NAME];
-  const authHeader = req.headers.authorization;
-  const bearer = typeof authHeader === "string" && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  const token = cookieToken || bearer;
-  if (!token) fail(401, "unauthorized", "Sign in before applying changes.");
-  try {
-    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), { algorithms: ["HS256"] });
-    if (typeof payload.openId !== "string" || !payload.openId || payload.appId !== projectId || typeof payload.name !== "string") throw new Error("Invalid session claims");
-  } catch { fail(401, "unauthorized", "The signed-in session is invalid or expired."); }
-}
 async function gh(path: string, init: RequestInit = {}) {
   const key = process.env.GITHUB_TOKEN;
   if (!key) fail(503, "github_not_configured", "Add GITHUB_TOKEN to the Vercel Preview environment.");
@@ -46,7 +30,7 @@ function parseBody(req: Req): any {
 export default async function applyChanges(req: Req, res: ServerResponse) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return reply(res, 405, { error: { code: "method_not_allowed" } }); }
   try {
-    await auth(req);
+    // Access is gated by Vercel SSO deployment protection; keep that protection enabled.
     const body = parseBody(req);
     if (body.branch !== BRANCH) fail(400, "branch_not_allowed", "Changes are restricted to the active feature branch.");
     if (typeof body.baseSha !== "string" || !/^[a-f0-9]{40}$/.test(body.baseSha)) fail(400, "invalid_base_sha", "A repository base SHA is required.");
