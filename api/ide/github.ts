@@ -18,6 +18,7 @@ function fail(status: number, code: string, message: string): never {
 function token() {
   const value = process.env.GITHUB_TOKEN;
   if (!value) fail(503, "github_not_configured", "Add a fine-grained GitHub token to the Vercel Preview environment.");
+  if (!/^[\\x21-\\x7E]+$/.test(value)) fail(503, "github_token_invalid_format", "The configured GITHUB_TOKEN contains unsupported characters. Replace it with a valid GitHub fine-grained token in Vercel Preview settings.");
   return value;
 }
 async function gh(path: string, init: RequestInit = {}) {
