@@ -34,11 +34,12 @@ Run these checks only after the new Preview is READY and the user can sign in:
 4. Ask Copilot a question; confirm the response is returned by the server API.
 5. Ask Agent to prepare a small change; inspect the diff and confirm no write occurs before explicit Apply.
 6. Apply only a reviewed test change; verify the new commit appears on the feature branch and not on `main`.
-7. Run harmless terminal checks such as `pwd`, `git status --short`, and `node --version`. Confirm command output is returned and that no application or provider secrets are present in the sandbox environment.
+7. Verify the IDE terminal is explicitly labelled **browser-virtual**. Run only allowlisted preview commands such as `help`, `pwd`, `ls`, `cd`, `cat`, `mkdir`, and `touch`. Do not expect `pnpm`, `git`, `node`, network access, Linux processes, or a persistent VM. Run typecheck, tests, and builds through the repository's GitHub Actions workflow instead.
 8. Confirm the Preview remains isolated from Production.
 
 ## 5. Current known limitations
 
 - Vercel Deployment Protection can block automated verification until the connected Vercel account is authorized for this project/team.
-- Runtime integration checks are not complete until the Preview variables are configured and a signed-in test session is available.
+- The IDE terminal is browser-virtual only; it does not execute Linux commands. GitHub Actions is the execution environment for typecheck, tests, and builds.
+- Runtime integration checks for GitHub and AI remain incomplete until the Preview variables are configured and a signed-in test session is available.
 - PR #8 must remain open and unmerged. Do not promote to Production without separate approval.
