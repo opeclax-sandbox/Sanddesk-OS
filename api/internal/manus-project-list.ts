@@ -18,8 +18,9 @@ export default async function manusProjectList(req: Req, res: ServerResponse) {
   }
 
   const accessToken = process.env.MANUS_LOOKUP_TOKEN ?? "";
-  const url = new URL(req.url ?? "/", "https://localhost");
-  const suppliedBytes = Buffer.from(url.searchParams.get("k") ?? "");
+  const authorization = req.headers.authorization;
+  const supplied = typeof authorization === "string" && authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const suppliedBytes = Buffer.from(supplied);
   const expectedBytes = Buffer.from(accessToken);
   if (!accessToken || suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) {
     return reply(res, 404, { error: "not_found" });
