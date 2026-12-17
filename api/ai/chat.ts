@@ -22,14 +22,14 @@ function localReview(prompt: string, code: string, filePath: string): string {
   const lines = code.split("\n");
   const findings: string[] = [];
   const checks: Array<[RegExp, string]> = [
-    [/\\beval\\s*\\(/, "Uses eval(); avoid executing dynamically constructed code."],
-    [/\\bnew Function\\s*\\(/, "Uses the Function constructor; this can execute arbitrary code."],
-    [/\\bTODO\\b|\\bFIXME\\b/, "Contains TODO/FIXME markers that may represent unfinished work."],
-    [/\\bany\\b/, "Contains the TypeScript any type; consider a narrower type."],
-    [/console\\.(log|debug)\\s*\\(/, "Contains console logging; remove sensitive or noisy output before release."],
-    [/process\\.env\\.[A-Z0-9_]+/, "Reads environment configuration; verify required variables are documented and validated."],
+    [/\beval\s*\(/, "Uses eval(); avoid executing dynamically constructed code."],
+    [/\bnew Function\s*\(/, "Uses the Function constructor; this can execute arbitrary code."],
+    [/\bTODO\b|\bFIXME\b/, "Contains TODO/FIXME markers that may represent unfinished work."],
+    [/\bany\b/, "Contains the TypeScript any type; consider a narrower type."],
+    [/console\.(log|debug)\s*\(/, "Contains console logging; remove sensitive or noisy output before release."],
+    [/process\.env\.[A-Z0-9_]+/, "Reads environment configuration; verify required variables are documented and validated."],
     [/dangerouslySetInnerHTML/, "Uses dangerouslySetInnerHTML; sanitize untrusted content before rendering."],
-    [/\\bfetch\\s*\\(/, "Makes network requests; verify error handling, timeouts, and response validation."],
+    [/\bfetch\s*\(/, "Makes network requests; verify error handling, timeouts, and response validation."],
   ];
   for (const [pattern, message] of checks) if (pattern.test(code)) findings.push("- " + message);
   const promptLower = prompt.toLowerCase();
