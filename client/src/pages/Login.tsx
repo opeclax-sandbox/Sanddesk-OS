@@ -11,8 +11,6 @@ export default function Login() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // Authentication endpoints are intentionally not simulated. Keep credentials
-    // in the browser only until the branded auth service is configured.
   };
 
   return (
@@ -31,25 +29,11 @@ export default function Login() {
 
         <form className="ope-login-form" onSubmit={submit}>
           <label htmlFor="ope-email">Email / Gmail</label>
-          <input
-            id="ope-email"
-            type="email"
-            autoComplete="username"
-            placeholder="nhap_gmail@gmail.com"
-            value={email}
-            onChange={event => setEmail(event.target.value)}
-          />
+          <input id="ope-email" type="email" autoComplete="username" placeholder="nhap_gmail@gmail.com" value={email} onChange={event => setEmail(event.target.value)} />
 
           <label htmlFor="ope-password">Mật khẩu</label>
           <div className="ope-password-field">
-            <input
-              id="ope-password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              placeholder="Nhập mật khẩu"
-              value={password}
-              onChange={event => setPassword(event.target.value)}
-            />
+            <input id="ope-password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Nhập mật khẩu" value={password} onChange={event => setPassword(event.target.value)} />
             <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}>
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
@@ -60,9 +44,7 @@ export default function Login() {
             <button type="button" disabled>Quên mật khẩu?</button>
           </div>
 
-          <button className="ope-submit" type="submit" disabled={!email || !password}>
-            ĐĂNG NHẬP
-          </button>
+          <button className="ope-submit" type="submit" disabled>ĐĂNG NHẬP</button>
         </form>
 
         <div className="ope-login-divider"><span /> <small>HOẶC TIẾP TỤC VỚI</small> <span /></div>
@@ -78,7 +60,7 @@ export default function Login() {
 
         <div className="ope-login-notice" role="status">
           <LockKeyhole size={14} />
-          <span>Máy chủ xác thực đang được cấu hình. Chưa gửi hoặc lưu thông tin đăng nhập.</span>
+          <span>Máy chủ xác thực chưa được cấu hình. Biểu mẫu chỉ là bản xem trước; không nhập mật khẩu thật.</span>
         </div>
       </div>
     </main>
