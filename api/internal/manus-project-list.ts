@@ -3,8 +3,6 @@ import { timingSafeEqual } from "node:crypto";
 
 type Req = IncomingMessage & { url?: string };
 
-const ACCESS_TOKEN = "SbEahfMxFE4OzukXGrK45LQy4znPOLPmGRqdBccjiesjx0_i8rjcNLWvrpIjx8Au";
-
 function reply(res: ServerResponse, status: number, body: unknown) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -19,11 +17,11 @@ export default async function manusProjectList(req: Req, res: ServerResponse) {
     return reply(res, 405, { error: "method_not_allowed" });
   }
 
+  const accessToken = process.env.MANUS_LOOKUP_TOKEN ?? "";
   const url = new URL(req.url ?? "/", "https://localhost");
-  const supplied = url.searchParams.get("k") ?? "";
-  const expectedBytes = Buffer.from(ACCESS_TOKEN);
-  const suppliedBytes = Buffer.from(supplied);
-  if (suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) {
+  const suppliedBytes = Buffer.from(url.searchParams.get("k") ?? "");
+  const expectedBytes = Buffer.from(accessToken);
+  if (!accessToken || suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) {
     return reply(res, 404, { error: "not_found" });
   }
 
