@@ -19,13 +19,15 @@ jobs:
     steps:
       - name: Initialize SHA-256 Git repository
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git init --object-format=sha256 Sanddesk-OS
           cd Sanddesk-OS
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git -c protocol.version=2 fetch --depth=1 origin "${GITHUB_SHA}"
-          git checkout --detach FETCH_HEAD
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --depth=1 origin "refs/heads/feat/unified-ecosystem-control-center:refs/remotes/origin/preview"
+          git checkout --detach refs/remotes/origin/preview
           test "$(git rev-parse --show-object-format)" = "sha256"
           echo "Checked out SHA-256 repository at $(git rev-parse HEAD)"
 
@@ -61,6 +63,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: f9b95733a2be8ca3c74ae17151cd4e30
         run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "::error::Missing repository secret CLOUDFLARE_API_TOKEN"
+            exit 1
+          fi
           pnpm dlx wrangler@4 pages deploy dist/public \
             --project-name=sanddesk-os-preview \
             --branch=feat/unified-ecosystem-control-center \
