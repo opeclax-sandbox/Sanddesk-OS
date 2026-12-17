@@ -8,10 +8,12 @@ import Home from "./pages/Home";
 import CloudSandbox from "./pages/CloudSandbox";
 import ControlCenter from "./pages/ControlCenter";
 import CodeEditor from "./pages/CodeEditor";
+import Login from "./pages/Login";
 
 function Router() {
   return (
     <Switch>
+      <Route path="/login" component={Login} />
       <Route path="/" component={ControlCenter} />
       <Route path="/desktop" component={Home} />
       <Route path="/cloud" component={CloudSandbox} />
