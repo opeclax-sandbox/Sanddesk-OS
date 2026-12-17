@@ -13,7 +13,7 @@ function fail(status: number, code: string, message: string): never { throw Obje
 async function gh(path: string, init: RequestInit = {}) {
   const key = process.env.GITHUB_TOKEN;
   if (!key) fail(503, "github_not_configured", "Add GITHUB_TOKEN to the Vercel Preview environment.");
-  if (!/^[\\x21-\\x7E]+$/.test(key)) fail(503, "github_token_invalid_format", "The configured GITHUB_TOKEN contains unsupported characters. Replace it with a valid GitHub fine-grained token in Vercel Preview settings.");
+  if (!/^[\x21-\x7E]+$/.test(key)) fail(503, "github_token_invalid_format", "The configured GITHUB_TOKEN contains unsupported characters. Replace it with a valid GitHub fine-grained token in Vercel Preview settings.");
   const response = await fetch(API + path, { ...init, headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + key, "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json", ...init.headers } });
   const raw = await response.text(); let data: any = {}; try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 400) }; }
   if (!response.ok) fail(response.status === 404 ? 404 : response.status === 409 || response.status === 422 ? 409 : 502, response.status === 409 || response.status === 422 ? "branch_conflict" : "github_request_failed", data.message || "GitHub API request failed.");
