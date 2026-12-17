@@ -59,7 +59,7 @@ export default function CodeEditor() {
     setRepoLoading(true);
     setRepoError("");
     try {
-      const response = await fetch("/api/ide/github?action=tree", { credentials: "include", headers: headers() });
+      const response = await fetch("/api/ide/github?action=tree", { credentials: "include" });
       const payload = await response.json() as { files?: RepoEntry[]; baseSha?: string; error?: { message?: string } };
       if (!response.ok) throw new Error(payload.error?.message || "Could not load GitHub repository.");
       setTreeFiles(payload.files || []);
@@ -137,7 +137,7 @@ export default function CodeEditor() {
         if (mode === "agent") {
           if (!baseSha || !files.length) throw new Error("Load the GitHub repository and open at least one file first.");
           const response = await fetch("/api/ai/patch", {
-            method: "POST", credentials: "include", headers: headers(),
+            method: "POST", credentials: "include",
             body: JSON.stringify({ prompt: value, baseSha, files: files.slice(0, 12).map(file => ({ path: file.path, content: file.content })) }),
           });
           const payload = await response.json() as { summary?: string; changes?: PendingChange[]; error?: { message?: string } };
@@ -148,7 +148,7 @@ export default function CodeEditor() {
           setMessages(previous => [...previous, { role: "assistant", content: (payload.summary || "Patch proposal ready.") + "\n" + (payload.changes?.length || 0) + " file changes prepared. Review the diff before applying. Nothing has been committed yet." }]);
         } else {
           const response = await fetch("/api/ai/chat", {
-            method: "POST", credentials: "include", headers: headers(),
+            method: "POST", credentials: "include",
             body: JSON.stringify({ prompt: value, code: activeFile.content, filePath: activeFile.path, mode }),
           });
           const payload = await response.json() as { answer?: string; error?: { message?: string } };
