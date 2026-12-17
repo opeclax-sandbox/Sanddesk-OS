@@ -12,7 +12,8 @@ import CodeEditor from "./pages/CodeEditor";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/" component={ControlCenter} />
+      <Route path="/desktop" component={Home} />
       <Route path="/cloud" component={CloudSandbox} />
       <Route path="/control" component={ControlCenter} />
       <Route path="/ide" component={CodeEditor} />
