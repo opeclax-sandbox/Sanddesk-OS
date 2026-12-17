@@ -6,7 +6,6 @@ import {
   Settings2, Sparkles, Terminal, X, GitPullRequest, RefreshCw, AlertCircle,
 } from "lucide-react";
 import { useLocation } from "wouter";
-import { COOKIE_NAME } from "@shared/const";
 import { BrowserVirtualRuntime } from "@shared/cloudSandboxRuntime";
 import GenUIMessage from "@/components/GenUIMessage";
 import "./CodeEditor.css";
@@ -44,25 +43,12 @@ export default function CodeEditor() {
   const visibleFiles = useMemo(() => treeFiles.filter(file => file.path.toLowerCase().includes(filter.toLowerCase())), [treeFiles, filter]);
   const updateCode = (content: string) => setFiles(previous => previous.map(file => file.path === activePath ? { ...file, content } : file));
 
-  const headers = (): Record<string, string> => {
-    const value: Record<string, string> = { "Content-Type": "application/json" };
-    try {
-      const raw = sessionStorage.getItem("manus-cookie");
-      if (raw) {
-        const prefix = COOKIE_NAME + "=";
-        const pair = raw.split(";").find(item => item.trim().startsWith(prefix));
-        const token = pair?.trim().slice(prefix.length);
-        if (token) value.Authorization = "Bearer " + token;
-      }
-    } catch { /* HttpOnly cookie remains the primary session path. */ }
-    return value;
-  };
   const openFile = async (path: string) => {
     setActivePath(path);
     setMobilePane("editor");
     if (files.some(file => file.path === path)) return;
     try {
-      const response = await fetch("/api/ide/github?action=file&path=" + encodeURIComponent(path), { credentials: "include", headers: headers() });
+      const response = await fetch("/api/ide/github?action=file&path=" + encodeURIComponent(path), { credentials: "include" });
       const payload = await response.json() as { content?: string; sha?: string; error?: { message?: string } };
       if (!response.ok) throw new Error(payload.error?.message || "Could not open repository file.");
       const content = payload.content || "";
@@ -102,7 +88,7 @@ export default function CodeEditor() {
     setApplyPending(true);
     try {
       const response = await fetch("/api/ide/apply", {
-        method: "POST", credentials: "include", headers: headers(),
+        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ branch: "feat/unified-ecosystem-control-center", baseSha, changes: pendingChanges, message: "Apply reviewed Sanddesk AI patch" }),
       });
       const payload = await response.json() as { commit?: string; url?: string; error?: { message?: string } };
