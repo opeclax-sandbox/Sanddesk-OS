@@ -1,7 +1,4 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { parse as parseCookieHeader } from "cookie";
-import { jwtVerify } from "jose";
-import { COOKIE_NAME } from "../../shared/const";
 
 type Req = IncomingMessage & { body?: unknown; query?: Record<string, string | string[] | undefined> };
 const OWNER = "opeclax-sandbox";
@@ -17,24 +14,6 @@ function reply(res: ServerResponse, status: number, payload: unknown) {
 }
 function fail(status: number, code: string, message: string): never {
   throw Object.assign(new Error(message), { status, code });
-}
-async function requireSession(req: Req) {
-  const secret = process.env.MANUS_JWT_SECRET;
-  const projectId = process.env.MANUS_PROJECT_ID;
-  if (!secret || !projectId) fail(503, "auth_not_configured", "Session authentication is not configured.");
-  const cookieToken = parseCookieHeader(typeof req.headers.cookie === "string" ? req.headers.cookie : "")[COOKIE_NAME];
-  const auth = req.headers.authorization;
-  const bearer = typeof auth === "string" && auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  const token = cookieToken || bearer;
-  if (!token) fail(401, "unauthorized", "Sign in before accessing the repository.");
-  try {
-    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), { algorithms: ["HS256"] });
-    if (typeof payload.openId !== "string" || !payload.openId || payload.appId !== projectId || typeof payload.name !== "string") {
-      throw new Error("Invalid session claims");
-    }
-  } catch {
-    fail(401, "unauthorized", "The signed-in session is invalid or expired.");
-  }
 }
 function token() {
   const value = process.env.GITHUB_TOKEN;
@@ -71,7 +50,7 @@ function safePath(value: unknown): string {
 
 export default async function githubExplorer(req: Req, res: ServerResponse) {
   try {
-    await requireSession(req);
+    // Access is gated by Vercel SSO deployment protection; keep that protection enabled.
     if (req.method !== "GET") { res.setHeader("Allow", "GET"); return reply(res, 405, { error: { code: "method_not_allowed" } }); }
     const query = req.query ?? {};
     const action = typeof query.action === "string" ? query.action : "tree";
