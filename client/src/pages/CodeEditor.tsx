@@ -41,7 +41,10 @@ export default function CodeEditor() {
   const activeFile = files.find(file => file.path === activePath) ?? files[0] ?? { path: activePath || "Select a file", content: "", originalContent: "", language: "text", sha: "" };
   const dirty = files.some(file => file.content !== file.originalContent);
   const visibleFiles = useMemo(() => treeFiles.filter(file => file.path.toLowerCase().includes(filter.toLowerCase())), [treeFiles, filter]);
-  const updateCode = (content: string) => setFiles(previous => previous.map(file => file.path === activePath ? { ...file, content } : file));
+  const updateCode = (content: string) => {
+    setFiles(previous => previous.map(file => file.path === activePath ? { ...file, content } : file));
+    setPendingChanges(previous => previous.map(change => change.path === activePath && change.operation === "update" ? { ...change, content } : change));
+  };
 
   const openFile = async (path: string) => {
     setActivePath(path);
@@ -71,7 +74,7 @@ export default function CodeEditor() {
   };
   useEffect(() => { void loadRepository(); }, []);
   const diffFor = (change: PendingChange) => {
-    const oldText = files.find(file => file.path === change.path)?.content || "";
+    const oldText = files.find(file => file.path === change.path)?.originalContent || "";
     const oldLines = change.operation === "create" ? [] : oldText.replace(/\n$/, "").split("\n");
     const newLines = change.operation === "delete" ? [] : change.content.replace(/\n$/, "").split("\n");
     return [
@@ -112,6 +115,12 @@ export default function CodeEditor() {
     } catch (error) { setRepoError(error instanceof Error ? error.message : "Patch could not be applied."); }
     finally { setApplyPending(false); }
   };
+  const stageLocalEdits = () => {
+    const changes = files.filter(file => file.content !== file.originalContent).map(file => ({ path: file.path, operation: "update" as const, content: file.content }));
+    if (!changes.length || !baseSha) return;
+    setPendingChanges(changes);
+    setPatchSummary("Review " + changes.length + " manually edited file(s). Nothing is committed until you choose Apply.");
+  };
   const discardPatch = () => { setPendingChanges([]); setPatchSummary(""); setPanel("assistant"); };
 
   const runTerminal = () => {
@@ -142,10 +151,17 @@ export default function CodeEditor() {
           });
           const payload = await response.json() as { summary?: string; changes?: PendingChange[]; error?: { message?: string } };
           if (!response.ok) throw new Error(payload.error?.message || "AI patch request failed.");
-          setPatchSummary(payload.summary || "Review the proposed changes.");
-          setPendingChanges(payload.changes || []);
-          setPanel("review");
-          setMessages(previous => [...previous, { role: "assistant", content: (payload.summary || "Patch proposal ready.") + "\n" + (payload.changes?.length || 0) + " file changes prepared. Review the diff before applying. Nothing has been committed yet." }]);
+          const proposed = payload.changes || [];
+          setPendingChanges(proposed);
+          if (proposed.length) {
+            setPatchSummary(payload.summary || "Review the proposed changes.");
+            setPanel("review");
+            setMessages(previous => [...previous, { role: "assistant", content: (payload.summary || "Patch proposal ready.") + "\\n" + proposed.length + " file changes prepared. Review the diff before applying. Nothing has been committed yet." }]);
+          } else {
+            setPatchSummary("");
+            setPanel("assistant");
+            setMessages(previous => [...previous, { role: "assistant", content: (payload.summary || "No automatic patch was generated.") + "\\nEdit files directly in the editor, then open Review and choose Stage local edits." }]);
+          }
         } else {
           const response = await fetch("/api/ai/chat", {
             method: "POST", credentials: "include",
@@ -187,16 +203,16 @@ export default function CodeEditor() {
           <div className="ide-tabs"><div className="ide-file-tab"><FileCode2 size={14}/>{activeFile.path.split("/").pop()}{activeFile.content!==activeFile.originalContent&&<i/>}<button onClick={()=>setActivePath(files[0]?.path ?? "")} aria-label="Close tab"><X size={12}/></button></div><div className="ide-editor-actions"><span>{activeFile.language.toUpperCase()}</span><button title="Run an allowlisted command in the browser virtual shell (no Linux VM)" onClick={()=>setPanel("terminal")}><Play size={13}/></button><button title="Maximize editor"><Maximize2 size={13}/></button></div></div>
           <div className="ide-editor-meta"><span>{activeFile.path}</span><span>UTF-8&nbsp; · &nbsp;LF&nbsp; · &nbsp;{activeFile.content.split("\n").length} lines</span></div>
           <div className="ide-code-area"><div className="ide-line-numbers">{activeFile.content.split("\n").map((_, index)=><span key={index}>{index+1}</span>)}</div><textarea aria-label="Code editor" spellCheck={false} value={activeFile.content} onChange={event=>updateCode(event.target.value)} /></div>
-          <div className="ide-bottom-panel"><div className="ide-bottom-tabs"><button className={panel==="assistant"?"active":""} onClick={()=>setPanel("assistant")}><MessageSquare size={13}/> PROBLEMS</button><button className={panel==="terminal"?"active":""} onClick={()=>setPanel("terminal")}><Terminal size={13}/> TERMINAL</button><button className={panel==="review"?"active":""} onClick={()=>setPanel("review")}><GitPullRequest size={13}/> REVIEW {pendingChanges.length?`(${pendingChanges.length})`:""}</button><button className="ide-collapse" onClick={()=>setPanel(panel==="terminal"?"assistant":"terminal")}><ArrowDown size={13}/></button></div><div className="ide-bottom-content">{panel==="terminal"?<div className="ide-terminal-panel"><pre>{terminalOutput}</pre><form onSubmit={event=>{event.preventDefault();runTerminal();}}><span>$</span><input value={terminalCommand} onChange={event=>setTerminalCommand(event.target.value)} placeholder="Enter a shell command…" disabled={terminalPending}/><button type="submit" disabled={!terminalCommand.trim()||terminalPending}>{terminalPending?"Running…":"Run"}</button></form></div>:panel==="review"?<div className="ide-review-panel"><strong>{patchSummary || "No patch awaiting review"}</strong>{pendingChanges.length>0&&<><pre className="ide-diff-view">{pendingChanges.map(change=>diffFor(change)).join("\n\n")}</pre><div className="ide-review-actions"><button onClick={discardPatch} disabled={applyPending}>Discard</button><button onClick={()=>void applyPatch()} disabled={applyPending}><Check size={13}/>{applyPending?"Applying…":"Apply reviewed patch"}</button></div></>}</div>:<><span className="ide-muted">GitHub repository connected</span> · Agent changes require review before Apply.</>}</div></div>
+          <div className="ide-bottom-panel"><div className="ide-bottom-tabs"><button className={panel==="assistant"?"active":""} onClick={()=>setPanel("assistant")}><MessageSquare size={13}/> PROBLEMS</button><button className={panel==="terminal"?"active":""} onClick={()=>setPanel("terminal")}><Terminal size={13}/> TERMINAL</button><button className={panel==="review"?"active":""} onClick={()=>setPanel("review")}><GitPullRequest size={13}/> REVIEW {pendingChanges.length?`(${pendingChanges.length})`:""}</button><button className="ide-collapse" onClick={()=>setPanel(panel==="terminal"?"assistant":"terminal")}><ArrowDown size={13}/></button></div><div className="ide-bottom-content">{panel==="terminal"?<div className="ide-terminal-panel"><pre>{terminalOutput}</pre><form onSubmit={event=>{event.preventDefault();runTerminal();}}><span>$</span><input value={terminalCommand} onChange={event=>setTerminalCommand(event.target.value)} placeholder="Enter a shell command…" disabled={terminalPending}/><button type="submit" disabled={!terminalCommand.trim()||terminalPending}>{terminalPending?"Running…":"Run"}</button></form></div>:panel==="review"?<div className="ide-review-panel"><strong>{patchSummary || (dirty ? "Local edits are not staged for review." : "No changes awaiting review")}</strong>{pendingChanges.length>0?<><pre className="ide-diff-view">{pendingChanges.map(change=>diffFor(change)).join("\n\n")}</pre><div className="ide-review-actions"><button onClick={discardPatch} disabled={applyPending}>Discard</button><button onClick={()=>void applyPatch()} disabled={applyPending}><Check size={13}/>{applyPending?"Applying…":"Apply reviewed changes"}</button></div></>:dirty?<div className="ide-review-actions"><button onClick={stageLocalEdits} disabled={!baseSha}>Stage local edits for review</button></div>:null}</div>:<><span className="ide-muted">GitHub repository connected</span> · Manual edits can be staged, reviewed and applied to this feature branch.</>}</div></div>
           <div className="ide-statusbar"><span><GitBranch size={12}/> feat/unified-ecosystem-control-center</span><span>{dirty?"● Unsaved local edits":"No local edits"}</span><span>Ln 1, Col 1</span><span>{activeFile.language}</span></div>
         </section>
         <aside className={`ide-assistant ${mobilePane==="ai"?"mobile-active":""}`}>
           <div className="ide-assistant-header"><div><Sparkles size={16}/><strong>AI ASSISTANT</strong></div><button className="ide-mini-button" title="Clear chat" onClick={()=>setMessages([])}><X size={14}/></button></div>
           <div className="ide-mode-switch"><button className={mode==="agent"?"active":""} onClick={()=>setMode("agent")}><Bot size={13}/> Agent</button><button className={mode==="copilot"?"active":""} onClick={()=>setMode("copilot")}><Code2 size={13}/> Copilot</button></div>
-          <div className="ide-mode-description">{mode==="agent"?"Plan multi-file changes and request reviewable unified diffs.":"Explain, complete and refactor the active code selection."}</div>
-          <div className="ide-chat-scroll">{messages.length===0?<div className="ide-ai-empty"><span className="ide-ai-orb"><Sparkles size={20}/></span><strong>{mode==="agent"?"What should we build?":"What are you coding?"}</strong><p>{mode==="agent"?"Open repository files, describe the change, then review the generated diff before applying.":"Ask for an explanation, code completion or a focused refactor."}</p><div className="ide-prompts"><button onClick={()=>setPrompt("Review opened files and identify correctness, security and maintainability issues.")}>Review this file</button><button onClick={()=>setPrompt("Explain this code and suggest a cleaner implementation.")}>Explain this code</button><button onClick={()=>setPrompt("Refactor the opened files safely and return a minimal patch.")}>Refactor with a diff</button></div></div>:messages.map((message,index)=><article key={index} className={`ide-message ${message.role}`}><div className="ide-message-label">{message.role==="user"?"YOU":"SANDDESK AI"}</div>{message.role === "assistant" ? <GenUIMessage content={message.content} onSubmitQuery={sendPrompt} /> : <pre>{message.content}</pre>}</article>)}{aiPending&&<div className="ide-thinking"><span/><span/><span/> AI is thinking</div>}</div>
+          <div className="ide-mode-description">{mode==="agent"?"No-key Agent explains the safe manual-edit workflow; it does not generate code patches.":"Run deterministic local pattern checks and inspect the active source file."}</div>
+          <div className="ide-chat-scroll">{messages.length===0?<div className="ide-ai-empty"><span className="ide-ai-orb"><Sparkles size={20}/></span><strong>{mode==="agent"?"What should we build?":"What are you coding?"}</strong><p>{mode==="agent"?"Edit files directly, then stage and review your local changes before applying.":"Ask for a static review, common risky-pattern checks or a source preview. No external AI model is connected."}</p><div className="ide-prompts"><button onClick={()=>setPrompt("Review opened files and identify correctness, security and maintainability issues.")}>Review this file</button><button onClick={()=>setPrompt("Explain this code and suggest a cleaner implementation.")}>Explain this code</button><button onClick={()=>setPrompt("Refactor the opened files safely and return a minimal patch.")}>Refactor with a diff</button></div></div>:messages.map((message,index)=><article key={index} className={`ide-message ${message.role}`}><div className="ide-message-label">{message.role==="user"?"YOU":"SANDDESK AI"}</div>{message.role === "assistant" ? <GenUIMessage content={message.content} onSubmitQuery={sendPrompt} /> : <pre>{message.content}</pre>}</article>)}{aiPending&&<div className="ide-thinking"><span/><span/><span/> AI is thinking</div>}</div>
           <form className="ide-prompt-box" onSubmit={event=>{event.preventDefault();sendPrompt();}}><textarea value={prompt} onChange={event=>setPrompt(event.target.value)} placeholder={mode==="agent"?"Describe a repository change...":"Ask Copilot about this code..."} rows={3}/><div><span>Context: {files.length} opened file(s)</span><button type="submit" disabled={!prompt.trim()||aiPending}><Send size={14}/></button></div></form>
-          <div className="ide-ai-footer"><span>Agent patches are not committed until you review and apply them.</span><button onClick={copyLast} disabled={!messages.some(message=>message.role==="assistant")}><Copy size={12}/>{copied?"Copied":"Copy response"}</button></div>
+          <div className="ide-ai-footer"><span>Local edits are staged and reviewed before GitHub Apply.</span><button onClick={copyLast} disabled={!messages.some(message=>message.role==="assistant")}><Copy size={12}/>{copied?"Copied":"Copy response"}</button></div>
         </aside>
       </div>
       <footer className="ide-global-footer"><span>Sanddesk AI Code Editor</span><span>Hybrid workspace · Agent + Copilot</span></footer>
