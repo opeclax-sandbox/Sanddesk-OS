@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { parse as parseCookieHeader } from "cookie";
-import type { Express, Request, Response } from "express";
+import type { Application, Request, Response } from "express-serve-static-core";
 import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
@@ -55,7 +55,7 @@ async function getVerifiedEmail(accessToken: string): Promise<string | null> {
   return typeof selected?.email === "string" ? selected.email : null;
 }
 
-export function registerOAuthRoutes(app: Express) {
+export function registerOAuthRoutes(app: Application) {
   // GitHub OAuth start: state is random, one-time, host-only and HTTP-only.
   app.get("/api/oauth/github", (_req: Request, res: Response) => {
     try {
