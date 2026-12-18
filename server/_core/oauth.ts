@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { parse as parseCookieHeader } from "cookie";
-import type { Application, Request, Response } from "express-serve-static-core";
+import express from "express";
 import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
@@ -10,7 +10,7 @@ const GITHUB_STATE_COOKIE = "__Host-github_oauth_state";
 const GITHUB_REDIRECT_URI =
   "https://feat-unified-ecosystem-contr.sanddesk-os-preview.pages.dev/api/oauth/github/callback";
 
-function getQueryParam(req: Request, key: string): string | undefined {
+function getQueryParam(req: { query: any }, key: string): string | undefined {
   const value = req.query[key];
   return typeof value === "string" ? value : undefined;
 }
@@ -55,9 +55,9 @@ async function getVerifiedEmail(accessToken: string): Promise<string | null> {
   return typeof selected?.email === "string" ? selected.email : null;
 }
 
-export function registerOAuthRoutes(app: Application) {
+export function registerOAuthRoutes(app: ReturnType<typeof express>) {
   // GitHub OAuth start: state is random, one-time, host-only and HTTP-only.
-  app.get("/api/oauth/github", (_req: Request, res: Response) => {
+  app.get("/api/oauth/github", (_req, res) => {
     try {
       const { clientId } = githubCredentials();
       const state = randomBytes(32).toString("hex");
@@ -80,7 +80,7 @@ export function registerOAuthRoutes(app: Application) {
     }
   });
 
-  app.get("/api/oauth/github/callback", async (req: Request, res: Response) => {
+  app.get("/api/oauth/github/callback", async (req, res) => {
     const code = getQueryParam(req, "code");
     const state = getQueryParam(req, "state");
     const cookies = parseCookieHeader(req.headers.cookie ?? "");
