@@ -17,7 +17,7 @@ type OAuthResponse = {
 
 const GITHUB_STATE_COOKIE = "__Host-github_oauth_state";
 const GITHUB_REDIRECT_URI =
-  "https://feat-unified-ecosystem-contr.sanddesk-os-preview.pages.dev/api/oauth/callback";
+  "https://feat-unified-ecosystem-contr.sanddesk-os-preview.pages.dev/api/oauth/github/callback";
 
 function getQueryParam(req: { query: any }, key: string): string | undefined {
   const value = req.query[key];
@@ -66,7 +66,7 @@ async function getVerifiedEmail(accessToken: string): Promise<string | null> {
 
 export function registerOAuthRoutes(app: ReturnType<typeof express>) {
   // One existing Vercel function serves both OAuth start and callback.
-  app.get("/api/oauth/callback", async (req: OAuthRequest, res: OAuthResponse) => {
+  const githubOAuthHandler = async (req: OAuthRequest, res: OAuthResponse) => {
     if (getQueryParam(req, "start") === "1") {
       try {
         const { clientId } = githubCredentials();
@@ -184,5 +184,7 @@ export function registerOAuthRoutes(app: ReturnType<typeof express>) {
       );
       res.redirect(302, "/login?error=github_login_failed");
     }
-  });
+  };
+  app.get("/api/oauth/callback", githubOAuthHandler);
+  app.get("/api/oauth/github/callback", githubOAuthHandler);
 }
