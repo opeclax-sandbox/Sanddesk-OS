@@ -52,7 +52,7 @@ export function useAuth(options?: UseAuthOptions) {
 
   const state = useMemo(() => {
     localStorage.setItem(
-      "manus-runtime-user-info",
+      "sanddesk-runtime-user-info",
       JSON.stringify(meQuery.data)
     );
     return {
