@@ -6,6 +6,15 @@ import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
 
+type OAuthRequest = { query: Record<string, unknown>; headers: { cookie?: string | string[] } };
+type OAuthResponse = {
+  cookie: (name: string, value: string, options?: any) => void;
+  clearCookie: (name: string, options?: any) => void;
+  redirect: (status: number, url: string) => void;
+  status: (status: number) => OAuthResponse;
+  json: (body: unknown) => void;
+};
+
 const GITHUB_STATE_COOKIE = "__Host-github_oauth_state";
 const GITHUB_REDIRECT_URI =
   "https://feat-unified-ecosystem-contr.sanddesk-os-preview.pages.dev/api/oauth/github/callback";
@@ -57,7 +66,7 @@ async function getVerifiedEmail(accessToken: string): Promise<string | null> {
 
 export function registerOAuthRoutes(app: ReturnType<typeof express>) {
   // GitHub OAuth start: state is random, one-time, host-only and HTTP-only.
-  app.get("/api/oauth/github", (_req, res) => {
+  app.get("/api/oauth/github", (_req: OAuthRequest, res: OAuthResponse) => {
     try {
       const { clientId } = githubCredentials();
       const state = randomBytes(32).toString("hex");
@@ -80,10 +89,10 @@ export function registerOAuthRoutes(app: ReturnType<typeof express>) {
     }
   });
 
-  app.get("/api/oauth/github/callback", async (req, res) => {
+  app.get("/api/oauth/github/callback", async (req: OAuthRequest, res: OAuthResponse) => {
     const code = getQueryParam(req, "code");
     const state = getQueryParam(req, "state");
-    const cookies = parseCookieHeader(req.headers.cookie ?? "");
+    const cookies = parseCookieHeader(typeof req.headers.cookie === "string" ? req.headers.cookie : "");
     const expectedState = cookies[GITHUB_STATE_COOKIE];
 
     res.clearCookie(GITHUB_STATE_COOKIE, {
