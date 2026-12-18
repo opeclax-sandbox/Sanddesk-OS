@@ -17,7 +17,7 @@ type OAuthResponse = {
 
 const GITHUB_STATE_COOKIE = "__Host-github_oauth_state";
 const GITHUB_REDIRECT_URI =
-  "https://feat-unified-ecosystem-contr.sanddesk-os-preview.pages.dev/api/oauth/github/callback";
+  "https://feat-unified-ecosystem-contr.sanddesk-os-preview.pages.dev/api/oauth/callback";
 
 function getQueryParam(req: { query: any }, key: string): string | undefined {
   const value = req.query[key];
@@ -65,31 +65,32 @@ async function getVerifiedEmail(accessToken: string): Promise<string | null> {
 }
 
 export function registerOAuthRoutes(app: ReturnType<typeof express>) {
-  // GitHub OAuth start: state is random, one-time, host-only and HTTP-only.
-  app.get("/api/oauth/github", (_req: OAuthRequest, res: OAuthResponse) => {
-    try {
-      const { clientId } = githubCredentials();
-      const state = randomBytes(32).toString("hex");
-      res.cookie(GITHUB_STATE_COOKIE, state, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 10 * 60 * 1000,
-      });
-      const url = new URL("https://github.com/login/oauth/authorize");
-      url.searchParams.set("client_id", clientId);
-      url.searchParams.set("redirect_uri", GITHUB_REDIRECT_URI);
-      url.searchParams.set("scope", "read:user user:email");
-      url.searchParams.set("state", state);
-      res.redirect(302, url.toString());
-    } catch (error) {
-      console.error("[GitHub OAuth] Start failed", error instanceof Error ? error.message : "unknown error");
-      res.status(503).json({ error: "GitHub login is not configured" });
+  // One existing Vercel function serves both OAuth start and callback.
+  app.get("/api/oauth/callback", async (req: OAuthRequest, res: OAuthResponse) => {
+    if (getQueryParam(req, "start") === "1") {
+      try {
+        const { clientId } = githubCredentials();
+        const state = randomBytes(32).toString("hex");
+        res.cookie(GITHUB_STATE_COOKIE, state, {
+          httpOnly: true,
+          secure: true,
+          sameSite: "lax",
+          path: "/",
+          maxAge: 10 * 60 * 1000,
+        });
+        const url = new URL("https://github.com/login/oauth/authorize");
+        url.searchParams.set("client_id", clientId);
+        url.searchParams.set("redirect_uri", GITHUB_REDIRECT_URI);
+        url.searchParams.set("scope", "read:user user:email");
+        url.searchParams.set("state", state);
+        res.redirect(302, url.toString());
+      } catch (error) {
+        console.error("[GitHub OAuth] Start failed", error instanceof Error ? error.message : "unknown error");
+        res.status(503).json({ error: "GitHub login is not configured" });
+      }
+      return;
     }
-  });
 
-  app.get("/api/oauth/github/callback", async (req: OAuthRequest, res: OAuthResponse) => {
     const code = getQueryParam(req, "code");
     const state = getQueryParam(req, "state");
     const cookies = parseCookieHeader(typeof req.headers.cookie === "string" ? req.headers.cookie : "");
@@ -184,5 +185,4 @@ export function registerOAuthRoutes(app: ReturnType<typeof express>) {
       res.redirect(302, "/login?error=github_login_failed");
     }
   });
-
 }
