@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { startLogin } from "@/const";
 import { ArrowLeft, Eye, EyeOff, Github, LockKeyhole } from "lucide-react";
 import { useLocation } from "wouter";
 import "./Login.css";
@@ -51,7 +52,7 @@ export default function Login() {
 
         <div className="ope-login-providers">
           <button type="button" disabled><b className="ope-google-mark">G</b>Tiếp tục với Google</button>
-          <button type="button" disabled><Github size={19} />Tiếp tục với GitHub</button>
+          <button type="button" onClick={startLogin}><Github size={19} />Tiếp tục với GitHub</button>
         </div>
 
         <div className="ope-login-register">
@@ -60,7 +61,7 @@ export default function Login() {
 
         <div className="ope-login-notice" role="status">
           <LockKeyhole size={14} />
-          <span>Máy chủ xác thực chưa được cấu hình. Biểu mẫu chỉ là bản xem trước; không nhập mật khẩu thật.</span>
+          <span>Đăng nhập bằng GitHub OAuth. Email và mật khẩu nội bộ hiện chưa được bật.</span>
         </div>
       </div>
     </main>
