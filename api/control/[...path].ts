@@ -41,7 +41,7 @@ function getBody(req: ApiRequest): Record<string, unknown> {
 }
 
 async function requireIdentity(req: ApiRequest): Promise<SessionIdentity> {
-  if (!process.env.MANUS_JWT_SECRET || !process.env.MANUS_PROJECT_ID) {
+  if (!process.env.APP_SESSION_SECRET) {
     throw new ApiError(503, "auth_not_configured", "Authentication is not configured for this Preview environment.");
   }
   const cookieHeader = typeof req.headers.cookie === "string" ? req.headers.cookie : "";
@@ -54,7 +54,7 @@ async function requireIdentity(req: ApiRequest): Promise<SessionIdentity> {
   if (!token) throw new ApiError(401, "unauthorized", "A valid signed-in session is required.");
   let payload: Record<string, unknown>;
   try {
-    const verified = await jwtVerify(token, new TextEncoder().encode(process.env.MANUS_JWT_SECRET), {
+    const verified = await jwtVerify(token, new TextEncoder().encode(process.env.APP_SESSION_SECRET), {
       algorithms: ["HS256"],
     });
     payload = verified.payload as Record<string, unknown>;
@@ -63,7 +63,7 @@ async function requireIdentity(req: ApiRequest): Promise<SessionIdentity> {
   }
   if (
     typeof payload.openId !== "string" || !payload.openId ||
-    typeof payload.appId !== "string" || payload.appId !== process.env.MANUS_PROJECT_ID ||
+    typeof payload.appId !== "string" || payload.appId !== "sanddesk-os" ||
     typeof payload.name !== "string"
   ) {
     throw new ApiError(401, "unauthorized", "A valid signed-in session is required.");
