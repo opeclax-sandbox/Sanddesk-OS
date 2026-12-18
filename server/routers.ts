@@ -1,5 +1,4 @@
 import { COOKIE_NAME } from "@shared/const";
-import { serialize } from "cookie";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
@@ -11,7 +10,7 @@ export const appRouter = router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
-      ctx.res.setHeader("Set-Cookie", serialize(COOKIE_NAME, "", { ...cookieOptions, maxAge: 0, expires: new Date(0) }));
+      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
       return {
         success: true,
       } as const;
