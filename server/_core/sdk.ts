@@ -155,7 +155,7 @@ class SDKServer {
 
   private getSessionSecret() {
     const secret = ENV.cookieSecret;
-    if (!secret) throw new Error("MANUS_JWT_SECRET is unavailable");
+    if (!secret) throw new Error("APP_SESSION_SECRET is unavailable");
     return new TextEncoder().encode(secret);
   }
 
@@ -297,6 +297,10 @@ class SDKServer {
     let user = await db.getUserByOpenId(sessionUserId);
 
     // If user not in DB, sync from OAuth server automatically
+    if (!user && session.openId.startsWith("github:")) {
+      throw ForbiddenError("GitHub user record not found");
+    }
+
     if (!user) {
       try {
         const userInfo = await this.getUserInfoWithJwt(sessionToken ?? "");
