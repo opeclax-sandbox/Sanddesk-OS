@@ -1,19 +1,20 @@
 import { useState } from "react";
 import {
-  Activity, ArrowLeft, ArrowUpRight, Bot, Boxes, Braces, Cloud, Code2, Command,
+  ArrowLeft, ArrowUpRight, Bot, Boxes, Cloud, Code2, Command, ExternalLink,
   Database, FileText, FolderGit2, Gauge, GitBranch, HardDrive,
-  LayoutDashboard, LockKeyhole, Menu, Network, Package, Rocket,
+  LayoutDashboard, LockKeyhole, Menu, Package, Rocket,
   Server, ShieldCheck, Terminal, Workflow, X,
   type LucideIcon,
 } from "lucide-react";
 import "./ControlCenter.css";
+import { independentProjects } from "../data/projectRegistry";
 
-type Section = "overview" | "workspaces" | "products" | "infrastructure" | "security";
+type Section = "overview" | "workspaces" | "projects" | "infrastructure" | "security";
 
 const navigation: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "workspaces", label: "All groups", icon: Boxes },
-  { id: "products", label: "Products", icon: Package },
+  { id: "projects", label: "Projects & Repos", icon: FolderGit2 },
   { id: "infrastructure", label: "Infrastructure", icon: Cloud },
   { id: "security", label: "Security & Audit", icon: ShieldCheck },
 ];
@@ -25,14 +26,6 @@ const workspaces = [
   { name: "Projects & Repos", detail: "Repositories, branches, ownership and source inventory", icon: FolderGit2, state: "Inventory pending", scope: ["Connected GitHub repositories", "Branches and pull requests", "Project ownership and source mapping"], route: undefined },
   { name: "Deployments & CI/CD", detail: "Builds, checks, Preview deployments and releases", icon: Workflow, state: "Not connected", scope: ["GitHub Actions and CI checks", "Vercel Preview deployment status", "Release history and approval gates"], route: undefined },
   { name: "Files & Artifacts", detail: "Documentation, generated files, packages and outputs", icon: FileText, state: "Registry pending", scope: ["Project documentation", "Build artifacts and generated files", "SDK and package outputs"], route: undefined },
-];
-
-const products = [
-  { name: "HXX / ClipViet", detail: "Video catalog, playback and APIs", icon: Activity, category: "Media platform" },
-  { name: "ITermux", detail: "Native terminal for iOS and macOS", icon: Terminal, category: "Developer tools" },
-  { name: "Telegram Hub", detail: "Bots, accounts and campaign services", icon: Network, category: "Messaging platform" },
-  { name: "Web Platform", detail: "Homepage, websites and admin surfaces", icon: Braces, category: "Web products" },
-  { name: "Documentation", detail: "Docs, API contracts and SDK references", icon: FileText, category: "Knowledge system" },
 ];
 
 function StatusPill({ children }: { children: string }) {
@@ -113,7 +106,7 @@ export default function ControlCenter() {
               {active === "overview" && <>
                 <section className="cc-metrics">
                   <article><span>WORKSPACE GROUPS</span><strong>06</strong><small>All groups in one control plane</small></article>
-                  <article><span>PRODUCT SYSTEMS</span><strong>05</strong><small>Independent product areas</small></article>
+                  <article><span>INDEPENDENT WEBSITES</span><strong>11</strong><small>Separate repositories and deployments</small></article>
                   <article><span>INTEGRATIONS</span><strong>—</strong><small>Awaiting verified connections</small></article>
                   <article><span>DEPLOYMENTS</span><strong>—</strong><small>Live status not yet verified</small></article>
                 </section>
@@ -127,16 +120,33 @@ export default function ControlCenter() {
                   </div>
                 </section>
                 <section className="cc-section">
-                  <div className="cc-section-heading"><div><span className="cc-eyebrow">PRODUCT LAYER</span><h2>Independent product systems</h2></div><button onClick={() => setActive("products")}>View products <ArrowUpRight size={14} /></button></div>
-                  <div className="cc-product-list">
-                    {products.map((item) => { const Icon = item.icon; return <article key={item.name}><span className="cc-product-icon"><Icon size={17} /></span><div><strong>{item.name}</strong><small>{item.detail}</small></div><span className="cc-product-category">{item.category}</span><ArrowUpRight size={15} /></article>; })}
+                  <div className="cc-section-heading"><div><span className="cc-eyebrow">INDEPENDENT PROJECT REGISTRY</span><h2>11 separate websites</h2></div><button onClick={() => setActive("projects")}>View registry <ArrowUpRight size={14} /></button></div>
+                  <div className="cc-project-list">
+                    {independentProjects.slice(0, 4).map((project) => <article key={project.id}>
+                      <span className="cc-project-icon"><FolderGit2 size={16} /></span>
+                      <div><strong>{project.repository}</strong><small>{project.owner} · {project.category}</small></div>
+                      <span className="cc-project-state">Repo registered</span>
+                      <a href={project.repoUrl} target="_blank" rel="noreferrer" aria-label={`Open ${project.owner}/${project.repository} on GitHub`}><ExternalLink size={15} /></a>
+                    </article>)}
                   </div>
                 </section>
               </>}
 
               {active === "workspaces" && <section className="cc-section"><div className="cc-section-heading"><div><span className="cc-eyebrow">WORKSPACE REGISTRY</span><h2>All groups</h2></div></div><div className="cc-card-grid">{workspaces.map((item) => { const Icon = item.icon; return <button type="button" className="cc-module-card cc-module-button" key={item.name} onClick={() => openWorkspace(item.name)}><div className="cc-card-top"><span className="cc-icon-box"><Icon size={18} /></span><StatusPill>{item.state}</StatusPill></div><h3>{item.name}</h3><p>{item.detail}</p><div className="cc-card-footer"><span>OPEN GROUP</span><ArrowUpRight size={15} /></div></button>; })}</div></section>}
 
-              {active === "products" && <section className="cc-section"><div className="cc-section-heading"><div><span className="cc-eyebrow">PRODUCT REGISTRY</span><h2>Independent product systems</h2></div></div><div className="cc-product-list">{products.map((item) => { const Icon = item.icon; return <article key={item.name}><span className="cc-product-icon"><Icon size={17} /></span><div><strong>{item.name}</strong><small>{item.detail}</small></div><span className="cc-product-category">{item.category}</span><ArrowUpRight size={15} /></article>; })}</div><p className="cc-note">Repository mapping and runtime status will only be marked after verification.</p></section>}
+              {active === "projects" && <section className="cc-section">
+                <div className="cc-section-heading"><div><span className="cc-eyebrow">PROJECT / REPOSITORY REGISTRY</span><h2>11 independent websites</h2></div></div>
+                <p className="cc-note">Mỗi repository là một dự án và website riêng. Control Center chỉ lập danh mục và điều phối; không hợp nhất mã nguồn, database, cấu hình hoặc deployment. Trạng thái website/runtime chưa được xác minh tại đây.</p>
+                <div className="cc-project-list">
+                  {independentProjects.map((project) => <article key={project.id}>
+                    <span className="cc-project-icon"><FolderGit2 size={16} /></span>
+                    <div><strong>{project.repository}</strong><small>{project.owner} · {project.category} · {project.description}</small></div>
+                    <span className="cc-project-state">Repo registered</span>
+                    <a href={project.repoUrl} target="_blank" rel="noreferrer" aria-label={`Open ${project.owner}/${project.repository} on GitHub`}><ExternalLink size={15} /></a>
+                  </article>)}
+                </div>
+                <p className="cc-note">GitHub repository links are registered. Website URLs, branch health, CI and deployment state remain unverified until each provider is connected and checked.</p>
+              </section>}
 
               {active === "infrastructure" && <section className="cc-section"><div className="cc-section-heading"><div><span className="cc-eyebrow">SERVICE PROVIDERS</span><h2>Infrastructure registry</h2></div></div><div className="cc-infra-grid">{[{name:"Cloudflare",desc:"DNS, Workers, R2, Queues",icon:Cloud},{name:"Vercel",desc:"Web hosting and deployments",icon:Rocket},{name:"Neon / Database",desc:"Managed database services",icon:Database},{name:"Runtime / Sandbox",desc:"PTY, processes and isolated execution",icon:Server}].map((item) => { const Icon=item.icon; return <article key={item.name}><Icon size={19}/><strong>{item.name}</strong><span>{item.desc}</span><StatusPill>Not connected</StatusPill></article>; })}</div><p className="cc-note">No provider connection is asserted until verified.</p></section>}
 
