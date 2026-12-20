@@ -154,7 +154,7 @@ class SDKServer {
   }
 
   private getSessionSecret() {
-    const secret = ENV.cookieSecret || process.env.ADMIN_SESSION_SECRET || "";
+    const secret = process.env.ADMIN_SESSION_SECRET || ENV.cookieSecret || "";
     if (!secret) throw new Error("MANUS_JWT_SECRET is unavailable");
     return new TextEncoder().encode(secret);
   }

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
-import { timingSafeEqual, scryptSync } from "node:crypto";
+import { timingSafeEqual, scryptSync, pbkdf2Sync } from "node:crypto";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { publicPlatformScript } from "./publicConfig";
@@ -43,7 +43,7 @@ async function startServer() {
     }
     const username = typeof req.body?.username === "string" ? req.body.username : "";
     const password = typeof req.body?.password === "string" ? req.body.password : "";
-    const expectedUsername = process.env.ADMIN_USERNAME || "admin";
+    const expectedUsername = process.env.ADMIN_USERNAME || "";
     const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
     const actualUser = Buffer.from(username);
     const expectedUser = Buffer.from(expectedUsername);
