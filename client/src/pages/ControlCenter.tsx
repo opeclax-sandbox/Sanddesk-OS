@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  ArrowLeft, ArrowUpRight, Bot, Boxes, Cloud, Code2, Command, ExternalLink,
-  Database, FileText, FolderGit2, Gauge, GitBranch, HardDrive,
-  LayoutDashboard, LockKeyhole, Menu, Package, Rocket,
+  AlertTriangle, ArrowLeft, ArrowUpRight, Bot, Boxes, CheckCircle2, Clock3, Cloud, Code2, Command, ExternalLink,
+  Database, FileText, FolderGit2, Gauge, GitBranch, GitCommit, GitPullRequest, HardDrive,
+  LayoutDashboard, LockKeyhole, Menu, Package, RefreshCw, Rocket,
   Server, ShieldCheck, Terminal, Workflow, X,
   type LucideIcon,
 } from "lucide-react";
 import "./ControlCenter.css";
 import { independentProjects } from "../data/projectRegistry";
+import { readAllProjectSnapshots, type ProjectSnapshot } from "../data/githubCoordinator";
 
 type Section = "overview" | "workspaces" | "projects" | "infrastructure" | "security";
 
@@ -27,6 +28,88 @@ const workspaces = [
   { name: "Deployments & CI/CD", detail: "Builds, checks, Preview deployments and releases", icon: Workflow, state: "Not connected", scope: ["GitHub Actions and CI checks", "Vercel Preview deployment status", "Release history and approval gates"], route: undefined },
   { name: "Files & Artifacts", detail: "Documentation, generated files, packages and outputs", icon: FileText, state: "Registry pending", scope: ["Project documentation", "Build artifacts and generated files", "SDK and package outputs"], route: undefined },
 ];
+
+function ProjectCoordinator() {
+  const [snapshots, setSnapshots] = useState<ProjectSnapshot[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [lastChecked, setLastChecked] = useState<string | null>(null);
+
+  const scan = async () => {
+    if (loading) return;
+    setLoading(true);
+    setProgress(0);
+    try {
+      const result = await readAllProjectSnapshots(independentProjects, (completed) => setProgress(completed));
+      setSnapshots(result);
+      setLastChecked(new Date().toISOString());
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void scan(); }, []);
+
+  const readyCount = snapshots.filter((item) => item.errors.length === 0).length;
+  const issueCount = snapshots.filter((item) => item.errors.length > 0).length;
+  const openPulls = snapshots.reduce((sum, item) => sum + item.pullRequests.filter((pr) => pr.state === "open").length, 0);
+
+  return <section className="cc-section">
+    <div className="cc-coordinator-head">
+      <div><span className="cc-eyebrow">READ-ONLY GITHUB API</span><h2>Repository health</h2><p>Đọc metadata, branches, commit gần nhất, pull requests và GitHub Actions. Không ghi dữ liệu vào repository.</p></div>
+      <button className="cc-refresh-button" type="button" onClick={() => void scan()} disabled={loading}><RefreshCw size={14} className={loading ? "cc-spin" : ""} />{loading ? `Reading ${progress}/11` : "Refresh all"}</button>
+    </div>
+    <div className="cc-coordinator-summary">
+      <article><span>REPOSITORIES</span><strong>{snapshots.length}/11</strong></article>
+      <article><span>READABLE</span><strong>{readyCount}</strong></article>
+      <article><span>NEEDS ATTENTION</span><strong>{issueCount}</strong></article>
+      <article><span>OPEN PRs</span><strong>{openPulls}</strong></article>
+    </div>
+    {loading && <div className="cc-scan-progress"><span style={{ width: `${(progress / 11) * 100}%` }} /></div>}
+    <p className="cc-note">{lastChecked ? `Last checked: ${new Date(lastChecked).toLocaleString()}` : "Waiting for the first GitHub read."} · Maximum 2 repositories are queried concurrently. No automatic polling.</p>
+    <div className="cc-coordinator-list">
+      {independentProjects.map((project) => {
+        const snapshot = snapshots.find((item) => item.projectId === project.id);
+        const openCount = snapshot?.pullRequests.filter((item) => item.state === "open").length ?? 0;
+        const latestRun = snapshot?.workflowRuns[0];
+        const latestRunState = latestRun ? latestRun.status === "completed" ? latestRun.conclusion ?? "completed" : latestRun.status : "not available";
+        const hasErrors = Boolean(snapshot?.errors.length);
+        const fullyRead = Boolean(snapshot && !hasErrors);
+        return <article className="cc-coordinator-card" key={project.id}>
+          <div className="cc-coordinator-card-head">
+            <span className="cc-project-icon"><FolderGit2 size={16} /></span>
+            <div><strong>{project.owner}/{project.repository}</strong><small>{project.category} · {snapshot?.visibility ?? "Visibility pending"}{snapshot?.archived ? " · Archived" : ""}</small></div>
+            <span className={fullyRead ? "cc-read-state is-ok" : hasErrors ? "cc-read-state is-warning" : "cc-read-state"}>{fullyRead ? <CheckCircle2 size={12} /> : hasErrors ? <AlertTriangle size={12} /> : <Clock3 size={12} />}{fullyRead ? "Read OK" : hasErrors ? "Partial / error" : "Pending"}</span>
+          </div>
+          <div className="cc-coordinator-facts">
+            <div><span>DEFAULT BRANCH</span><strong>{snapshot?.defaultBranch ?? "—"}</strong></div>
+            <div><span>BRANCHES</span><strong>{snapshot ? snapshot.branches.length : "—"}</strong></div>
+            <div><span>OPEN PRs</span><strong>{snapshot ? openCount : "—"}</strong></div>
+            <div><span>LATEST CI</span><strong className={latestRun?.conclusion === "success" ? "cc-ci-success" : latestRun?.conclusion === "failure" ? "cc-ci-failure" : ""}>{latestRunState}</strong></div>
+          </div>
+          <div className="cc-coordinator-commit">
+            <GitCommit size={14} />
+            {snapshot?.latestCommit ? <a href={snapshot.latestCommit.url} target="_blank" rel="noreferrer"><code>{snapshot.latestCommit.shortSha}</code> {snapshot.latestCommit.message}</a> : <span>{snapshot ? "Latest commit unavailable" : "Commit not read yet"}</span>}
+          </div>
+          {snapshot && <div className="cc-coordinator-details">
+            <details><summary><GitBranch size={13} /> Branches ({snapshot.branches.length})</summary>
+              {snapshot.branches.length ? snapshot.branches.map((item) => <div className="cc-detail-row" key={item.name}><span>{item.name}{item.protected ? " · protected" : ""}</span><code>{item.sha.slice(0, 7)}</code></div>) : <p className="cc-note">No branch data returned.</p>}
+            </details>
+            <details><summary><GitPullRequest size={13} /> Pull requests ({snapshot.pullRequests.length})</summary>
+              {snapshot.pullRequests.length ? snapshot.pullRequests.slice(0, 8).map((item) => <a className="cc-detail-row" href={item.url} target="_blank" rel="noreferrer" key={item.number}><span>#{item.number} {item.title}{item.draft ? " · Draft" : ""}</span><code>{item.state}</code></a>) : <p className="cc-note">No pull requests returned.</p>}
+            </details>
+            <details><summary><Workflow size={13} /> GitHub Actions ({snapshot.workflowRuns.length})</summary>
+              {snapshot.workflowRuns.length ? snapshot.workflowRuns.slice(0, 5).map((item) => <a className="cc-detail-row" href={item.url} target="_blank" rel="noreferrer" key={item.id}><span>{item.name} · {item.branch}</span><code>{item.conclusion ?? item.status}</code></a>) : <p className="cc-note">No workflow runs returned. Actions may be disabled or unavailable.</p>}
+            </details>
+          </div>}
+          {snapshot?.errors.map((error) => <p className="cc-coordinator-error" key={error}><AlertTriangle size={12} />{error}</p>)}
+          <div className="cc-coordinator-foot"><a href={project.repoUrl} target="_blank" rel="noreferrer">Open repository <ExternalLink size={12} /></a>{snapshot && <span>Checked {new Date(snapshot.checkedAt).toLocaleTimeString()}</span>}</div>
+        </article>;
+      })}
+    </div>
+    <p className="cc-note">GitHub REST public API is used without storing a token. Private repositories, missing Actions permissions, API throttling or inaccessible endpoints are reported as errors, never converted into a success state.</p>
+  </section>;
+}
 
 function StatusPill({ children }: { children: string }) {
   return <span className="cc-status"><i />{children}</span>;
@@ -74,7 +157,7 @@ export default function ControlCenter() {
         <header className="cc-topbar">
           <button className="cc-menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
           <div className="cc-breadcrumb"><span>SANDBOX</span><b>/</b>{selected ? selected.name : current.label}</div>
-          <div className="cc-top-actions"><span className="cc-env"><i />CONTROL PLANE</span><span className="cc-avatar">OS</span></div>
+          <div className="cc-top-actions"><span className="cc-env"><i />READ-ONLY GITHUB</span><span className="cc-avatar">OS</span></div>
         </header>
 
         <div className="cc-content">
@@ -134,19 +217,7 @@ export default function ControlCenter() {
 
               {active === "workspaces" && <section className="cc-section"><div className="cc-section-heading"><div><span className="cc-eyebrow">WORKSPACE REGISTRY</span><h2>All groups</h2></div></div><div className="cc-card-grid">{workspaces.map((item) => { const Icon = item.icon; return <button type="button" className="cc-module-card cc-module-button" key={item.name} onClick={() => openWorkspace(item.name)}><div className="cc-card-top"><span className="cc-icon-box"><Icon size={18} /></span><StatusPill>{item.state}</StatusPill></div><h3>{item.name}</h3><p>{item.detail}</p><div className="cc-card-footer"><span>OPEN GROUP</span><ArrowUpRight size={15} /></div></button>; })}</div></section>}
 
-              {active === "projects" && <section className="cc-section">
-                <div className="cc-section-heading"><div><span className="cc-eyebrow">PROJECT / REPOSITORY REGISTRY</span><h2>11 independent websites</h2></div></div>
-                <p className="cc-note">Mỗi repository là một dự án và website riêng. Control Center chỉ lập danh mục và điều phối; không hợp nhất mã nguồn, database, cấu hình hoặc deployment. Trạng thái website/runtime chưa được xác minh tại đây.</p>
-                <div className="cc-project-list">
-                  {independentProjects.map((project) => <article key={project.id}>
-                    <span className="cc-project-icon"><FolderGit2 size={16} /></span>
-                    <div><strong>{project.repository}</strong><small>{project.owner} · {project.category} · {project.description}</small></div>
-                    <span className="cc-project-state">Repo registered</span>
-                    <a href={project.repoUrl} target="_blank" rel="noreferrer" aria-label={`Open ${project.owner}/${project.repository} on GitHub`}><ExternalLink size={15} /></a>
-                  </article>)}
-                </div>
-                <p className="cc-note">GitHub repository links are registered. Website URLs, branch health, CI and deployment state remain unverified until each provider is connected and checked.</p>
-              </section>}
+              {active === "projects" && <ProjectCoordinator />}
 
               {active === "infrastructure" && <section className="cc-section"><div className="cc-section-heading"><div><span className="cc-eyebrow">SERVICE PROVIDERS</span><h2>Infrastructure registry</h2></div></div><div className="cc-infra-grid">{[{name:"Cloudflare",desc:"DNS, Workers, R2, Queues",icon:Cloud},{name:"Vercel",desc:"Web hosting and deployments",icon:Rocket},{name:"Neon / Database",desc:"Managed database services",icon:Database},{name:"Runtime / Sandbox",desc:"PTY, processes and isolated execution",icon:Server}].map((item) => { const Icon=item.icon; return <article key={item.name}><Icon size={19}/><strong>{item.name}</strong><span>{item.desc}</span><StatusPill>Not connected</StatusPill></article>; })}</div><p className="cc-note">No provider connection is asserted until verified.</p></section>}
 
