@@ -2,8 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch, useLocation } from "wouter";
-import { useEffect } from "react";
-import { trpc } from "@/lib/trpc";
+import { useEffect, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
@@ -14,11 +13,19 @@ import Login from "./pages/Login";
 
 function AdminGate({ children }: { children: React.ReactNode }) {
   const [, setLocation] = useLocation();
-  const auth = trpc.auth.me.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
+  const [status, setStatus] = useState<"checking" | "allowed" | "denied">("checking");
   useEffect(() => {
-    if (!auth.isLoading && (!auth.data || auth.data.role !== "admin")) setLocation("/login");
-  }, [auth.isLoading, auth.data, setLocation]);
-  if (auth.isLoading || !auth.data || auth.data.role !== "admin") {
+    let active = true;
+    fetch("/api/admin/me", { credentials: "include", cache: "no-store" })
+      .then(response => response.ok ? response.json() : Promise.reject(new Error("Unauthorized")))
+      .then(result => { if (active) setStatus(result.authenticated && result.role === "admin" ? "allowed" : "denied"); })
+      .catch(() => { if (active) setStatus("denied"); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (status === "denied") setLocation("/login");
+  }, [status, setLocation]);
+  if (status !== "allowed") {
     return <main style={{ minHeight: "100dvh", background: "#050505", color: "#aaa", display: "grid", placeItems: "center", fontSize: 12, letterSpacing: ".12em" }}>VERIFYING ADMIN SESSION</main>;
   }
   return <>{children}</>;
