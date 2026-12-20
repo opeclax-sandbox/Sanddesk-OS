@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useLocation } from "wouter";
-import { trpc } from "../lib/trpc";
 import "./Login.css";
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const utils = trpc.useUtils();
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
@@ -21,7 +19,8 @@ export default function Login() {
       const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ username, password }) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Đăng nhập không thành công.");
-      await utils.auth.me.invalidate();
+      const session = await fetch("/api/admin/me", { credentials: "include", cache: "no-store" });
+      if (!session.ok) throw new Error("Phiên quản trị chưa được xác thực.");
       setLocation("/");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể đăng nhập.");
@@ -38,6 +37,6 @@ export default function Login() {
       {error && <p className="ope-login-error" role="alert">{error}</p>}
       <button className="ope-submit" type="submit" disabled={busy || !username.trim() || !password}>{busy ? "ĐANG XÁC THỰC…" : "ĐĂNG NHẬP ADMIN"}</button>
     </form>
-    <div className="ope-login-notice" role="status"><ShieldCheck size={14} /><span>Phiên quản trị được xác thực phía máy chủ. Thông tin đăng nhập không nằm trong mã nguồn.</span></div>
+    <div className="ope-login-notice" role="status"><ShieldCheck size={14} /><span>Phiên quản trị được xác thực phía Cloudflare. Thông tin đăng nhập không nằm trong mã nguồn.</span></div>
   </div></main>;
 }
