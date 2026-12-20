@@ -34,7 +34,7 @@ If any required Preview variable is missing, login returns HTTP 503 with a confi
 
 ## Credential setup and verification
 
-The application does not contain a default admin account or password. Set the Preview variables explicitly. Generate the PBKDF2 hash outside the repository, then store it as a Cloudflare secret/variable. Never paste the plaintext password or hash into source files, pull-request comments, logs, or browser-visible configuration.
+The application does not contain a default admin account or password. Preview credential changes require a fresh Pages deployment before they become active. Set the Preview variables explicitly. Generate the PBKDF2 hash outside the repository, then store it as a Cloudflare secret/variable. Never paste the plaintext password or hash into source files, pull-request comments, logs, or browser-visible configuration.
 
 Verify in Preview:
 1. `POST /api/admin/login` with the configured credentials returns HTTP 200 and sets `webdev_app_session`.
