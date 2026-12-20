@@ -1,4 +1,4 @@
-export const COOKIE_NAME = "sanddesk_admin";
+export const COOKIE_NAME = "webdev_app_session";
 export const SESSION_SECONDS = 8 * 60 * 60;
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -34,18 +34,32 @@ export async function verifyAdminPassword(password: string, encoded: string): Pr
 }
 
 export async function createAdminCookie(secret: string, now = Date.now()): Promise<string> {
-  const expires = Math.floor(now / 1000) + SESSION_SECONDS;
-  const signature = await crypto.subtle.sign("HMAC", await hmacKey(secret), new TextEncoder().encode("sanddesk-admin:" + expires));
-  return expires + "." + toBase64Url(new Uint8Array(signature));
+  const issuedAt = Math.floor(now / 1000);
+  const payload = toBase64Url(new TextEncoder().encode(JSON.stringify({
+    openId: "sanddesk-admin",
+    appId: "sanddesk-admin",
+    name: "Administrator",
+    iat: issuedAt,
+    exp: issuedAt + SESSION_SECONDS,
+  })));
+  const header = toBase64Url(new TextEncoder().encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const signingInput = header + "." + payload;
+  const signature = await crypto.subtle.sign("HMAC", await hmacKey(secret), new TextEncoder().encode(signingInput));
+  return signingInput + "." + toBase64Url(new Uint8Array(signature));
 }
 
 export async function verifyAdminCookie(cookie: string | null | undefined, secret: string, now = Date.now()): Promise<boolean> {
-  if (!cookie || !secret) return false;
-  const [expiresText, signatureText, extra] = cookie.split(".");
-  const expires = Number(expiresText);
-  if (extra !== undefined || !Number.isInteger(expires) || expires <= Math.floor(now / 1000) || expires > Math.floor(now / 1000) + SESSION_SECONDS + 60) return false;
+  if (!cookie || !secret || cookie.length > 4096) return false;
+  const parts = cookie.split(".");
+  if (parts.length !== 3) return false;
   try {
-    return await crypto.subtle.verify("HMAC", await hmacKey(secret), fromBase64Url(signatureText), new TextEncoder().encode("sanddesk-admin:" + expires));
+    const header = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[0])));
+    const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[1])));
+    if (header.alg !== "HS256" || header.typ !== "JWT") return false;
+    const nowSeconds = Math.floor(now / 1000);
+    if (payload.openId !== "sanddesk-admin" || payload.appId !== "sanddesk-admin" || payload.name !== "Administrator") return false;
+    if (!Number.isInteger(payload.iat) || !Number.isInteger(payload.exp) || payload.exp <= nowSeconds || payload.iat > nowSeconds + 60 || payload.exp > payload.iat + SESSION_SECONDS) return false;
+    return await crypto.subtle.verify("HMAC", await hmacKey(secret), fromBase64Url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
   } catch { return false; }
 }
 
@@ -59,5 +73,5 @@ export function getCookie(request: Request): string | null {
 }
 
 export function cookieHeader(value: string, maxAge = SESSION_SECONDS): string {
-  return COOKIE_NAME + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
+  return COOKIE_NAME + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=" + maxAge;
 }
