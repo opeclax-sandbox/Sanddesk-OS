@@ -8,7 +8,8 @@ import {
 } from "lucide-react";
 import "./ControlCenter.css";
 import { independentProjects } from "../data/projectRegistry";
-import { readAllProjectSnapshots, type ProjectSnapshot } from "../data/githubCoordinator";
+import type { ProjectSnapshot } from "@shared/githubCoordinator";
+import { trpc } from "../lib/trpc";
 
 type Section = "overview" | "workspaces" | "projects" | "infrastructure" | "security";
 
@@ -34,15 +35,26 @@ function ProjectCoordinator() {
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const snapshotsQuery = trpc.githubCoordinator.snapshotAll.useQuery(undefined, { enabled: false, retry: false });
 
   const scan = async () => {
     if (loading) return;
     setLoading(true);
     setProgress(0);
+    setScanError(null);
     try {
-      const result = await readAllProjectSnapshots(independentProjects, (completed) => setProgress(completed));
-      setSnapshots(result);
+      const result = await snapshotsQuery.refetch();
+      if (result.error) {
+        setScanError(result.error.message);
+        return;
+      }
+      const rows = result.data ?? [];
+      setSnapshots(rows);
+      setProgress(rows.length);
       setLastChecked(new Date().toISOString());
+    } catch (error) {
+      setScanError(error instanceof Error ? error.message : "GitHub read failed.");
     } finally {
       setLoading(false);
     }
@@ -66,7 +78,8 @@ function ProjectCoordinator() {
       <article><span>OPEN PRs</span><strong>{openPulls}</strong></article>
     </div>
     {loading && <div className="cc-scan-progress"><span style={{ width: `${(progress / 11) * 100}%` }} /></div>}
-    <p className="cc-note">{lastChecked ? `Last checked: ${new Date(lastChecked).toLocaleString()}` : "Waiting for the first GitHub read."} · Maximum 2 repositories are queried concurrently. No automatic polling.</p>
+    <p className="cc-note">{lastChecked ? `Last checked: ${new Date(lastChecked).toLocaleString()}` : "Waiting for the first GitHub read."} · Maximum 2 repositories are queried concurrently. No automatic polling. {snapshots.some((item) => item.rateLimitRemaining !== null) ? `API quota remaining: ${Math.min(...snapshots.map((item) => item.rateLimitRemaining).filter((value): value is number => value !== null))}` : ""}</p>
+    {scanError && <p className="cc-coordinator-error"><AlertTriangle size={12} />{scanError}</p>}
     <div className="cc-coordinator-list">
       {independentProjects.map((project) => {
         const snapshot = snapshots.find((item) => item.projectId === project.id);
@@ -107,7 +120,7 @@ function ProjectCoordinator() {
         </article>;
       })}
     </div>
-    <p className="cc-note">GitHub REST public API is used without storing a token. Private repositories, missing Actions permissions, API throttling or inaccessible endpoints are reported as errors, never converted into a success state.</p>
+    <p className="cc-note">GitHub is queried server-side through the authenticated admin-only tRPC endpoint. The token is never sent to the browser. Private repositories require read access; missing repository/Actions permissions or API throttling are reported as errors, never converted into a success state.</p>
   </section>;
 }
 
