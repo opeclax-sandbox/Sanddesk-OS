@@ -28,6 +28,7 @@ const workspaces = [
   { name: "Projects & Repos", detail: "Repositories, branches, ownership and source inventory", icon: FolderGit2, state: "Inventory pending", scope: ["Connected GitHub repositories", "Branches and pull requests", "Project ownership and source mapping"], route: undefined },
   { name: "Deployments & CI/CD", detail: "Builds, checks, Preview deployments and releases", icon: Workflow, state: "Not connected", scope: ["GitHub Actions and CI checks", "Vercel Preview deployment status", "Release history and approval gates"], route: undefined },
   { name: "Files & Artifacts", detail: "Documentation, generated files, packages and outputs", icon: FileText, state: "Registry pending", scope: ["Project documentation", "Build artifacts and generated files", "SDK and package outputs"], route: undefined },
+  { name: "Cloud Storage", detail: "OCODEJS media storage backed by Cloudflare Workers, R2 and D1", icon: HardDrive, state: "External service verified", scope: ["Storage endpoint: storage.ocodejs.studio", "Storage CI endpoint: storage-ci.ocodejs.studio (secret-protected)", "Cloudflare Worker: ocodejs-cloud-storage", "R2 bucket: ocodejs-cloud-storage", "D1 metadata and quota registry", "HC.Clip / Telegram media ingestion", "Read-only Control Center links; no storage mutations or secret exposure"], route: "https://storage.ocodejs.studio" },
 ];
 
 function ProjectCoordinator() {
@@ -189,8 +190,17 @@ export default function ControlCenter() {
               </section>
               <section className="cc-section">
                 <div className="cc-section-heading"><div><span className="cc-eyebrow">ACCESS</span><h2>Workspace entry</h2></div></div>
-                {selected.route ? <a className="cc-open-workspace" href={selected.route}>Open {selected.name}<ArrowUpRight size={16} /></a> : <div className="cc-security-panel"><LockKeyhole size={20} /><div><strong>Workspace route is not connected yet</strong><p>This group is visible in the Control Center, but its dedicated page or provider connection has not been verified. No working URL is being fabricated.</p></div></div>}
+                {selected.route ? <a className="cc-open-workspace" href={selected.route} target={selected.route.startsWith("http") ? "_blank" : undefined} rel={selected.route.startsWith("http") ? "noreferrer" : undefined}>Open {selected.name}<ArrowUpRight size={16} /></a> : <div className="cc-security-panel"><LockKeyhole size={20} /><div><strong>Workspace route is not connected yet</strong><p>This group is visible in the Control Center, but its dedicated page or provider connection has not been verified. No working URL is being fabricated.</p></div></div>}
               </section>
+              {selected.name === "Cloud Storage" && <section className="cc-section">
+                <div className="cc-section-heading"><div><span className="cc-eyebrow">VERIFIED SERVICE LINKS</span><h2>Storage endpoints</h2></div></div>
+                <div className="cc-detail-list">
+                  <a href="https://storage.ocodejs.studio/api/health" target="_blank" rel="noreferrer"><span className="cc-detail-check" /><span>Worker health endpoint</span><ArrowUpRight size={14} /></a>
+                  <a href="https://storage.ocodejs.studio/api/quota" target="_blank" rel="noreferrer"><span className="cc-detail-check" /><span>Storage quota endpoint</span><ArrowUpRight size={14} /></a>
+                  <a href="https://storage.ocodejs.studio/#library" target="_blank" rel="noreferrer"><span className="cc-detail-check" /><span>Media library</span><ArrowUpRight size={14} /></a>
+                </div>
+                <p className="cc-note">Audit snapshot 2026-12-21: public API returned 147 file records; the homepage displayed 2 MP4 videos. Configured quota was 2 TB. These are audit-time values, not live metrics. The Storage CI hostname requires a secret and is not exposed as a browser control.</p>
+              </section>}
             </>
           ) : (
             <>
@@ -201,7 +211,7 @@ export default function ControlCenter() {
 
               {active === "overview" && <>
                 <section className="cc-metrics">
-                  <article><span>WORKSPACE GROUPS</span><strong>06</strong><small>All groups in one control plane</small></article>
+                  <article><span>WORKSPACE GROUPS</span><strong>{String(workspaces.length).padStart(2, "0")}</strong><small>All groups in one control plane</small></article>
                   <article><span>INDEPENDENT WEBSITES</span><strong>11</strong><small>Separate repositories and deployments</small></article>
                   <article><span>INTEGRATIONS</span><strong>—</strong><small>Awaiting verified connections</small></article>
                   <article><span>DEPLOYMENTS</span><strong>—</strong><small>Live status not yet verified</small></article>
