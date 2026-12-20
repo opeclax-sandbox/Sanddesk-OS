@@ -1,68 +1,43 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, Eye, EyeOff, Github, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useLocation } from "wouter";
+import { trpc } from "../lib/trpc";
 import "./Login.css";
 
 export default function Login() {
   const [, setLocation] = useLocation();
+  const utils = trpc.useUtils();
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ username, password }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Đăng nhập không thành công.");
+      await utils.auth.me.invalidate();
+      setLocation("/");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không thể đăng nhập.");
+    } finally { setBusy(false); }
   };
 
-  return (
-    <main className="ope-login">
-      <div className="ope-login-inner">
-        <button className="ope-back" type="button" onClick={() => setLocation("/")} aria-label="Quay lại">
-          <ArrowLeft size={20} />
-        </button>
-
-        <header className="ope-login-heading">
-          <div className="ope-login-mark" aria-label="OPECLAX logo">O</div>
-          <div className="ope-login-brand">OPECLAX</div>
-          <h1>Đăng nhập tài khoản</h1>
-          <p>Truy cập không gian làm việc của bạn</p>
-        </header>
-
-        <form className="ope-login-form" onSubmit={submit}>
-          <label htmlFor="ope-email">Email / Gmail</label>
-          <input id="ope-email" type="email" autoComplete="username" placeholder="nhap_gmail@gmail.com" value={email} onChange={event => setEmail(event.target.value)} />
-
-          <label htmlFor="ope-password">Mật khẩu</label>
-          <div className="ope-password-field">
-            <input id="ope-password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Nhập mật khẩu" value={password} onChange={event => setPassword(event.target.value)} />
-            <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}>
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-
-          <div className="ope-login-options">
-            <label className="ope-remember"><input type="checkbox" disabled /> <span>Ghi nhớ</span></label>
-            <button type="button" disabled>Quên mật khẩu?</button>
-          </div>
-
-          <button className="ope-submit" type="submit" disabled>ĐĂNG NHẬP</button>
-        </form>
-
-        <div className="ope-login-divider"><span /> <small>HOẶC TIẾP TỤC VỚI</small> <span /></div>
-
-        <div className="ope-login-providers">
-          <button type="button" disabled><b className="ope-google-mark">G</b>Tiếp tục với Google</button>
-          <button type="button" disabled><Github size={19} />Tiếp tục với GitHub</button>
-        </div>
-
-        <div className="ope-login-register">
-          Chưa có tài khoản? <button type="button" disabled>Đăng ký</button>
-        </div>
-
-        <div className="ope-login-notice" role="status">
-          <LockKeyhole size={14} />
-          <span>Máy chủ xác thực chưa được cấu hình. Biểu mẫu chỉ là bản xem trước; không nhập mật khẩu thật.</span>
-        </div>
-      </div>
-    </main>
-  );
+  return <main className="ope-login"><div className="ope-login-inner">
+    <header className="ope-login-heading"><div className="ope-login-mark" aria-label="Sanddesk logo">S</div><div className="ope-login-brand">SANDDESK OS · CONTROL CENTER</div><h1>Admin sign in</h1><p>Đăng nhập quản trị hệ sinh thái</p></header>
+    <form className="ope-login-form" onSubmit={submit}>
+      <label htmlFor="ope-username">Tài khoản quản trị</label>
+      <input id="ope-username" type="text" autoComplete="username" placeholder="admin" value={username} onChange={event => setUsername(event.target.value)} required maxLength={64} />
+      <label htmlFor="ope-password">Mật khẩu</label>
+      <div className="ope-password-field"><input id="ope-password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Nhập mật khẩu quản trị" value={password} onChange={event => setPassword(event.target.value)} required maxLength={256} /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
+      {error && <p className="ope-login-error" role="alert">{error}</p>}
+      <button className="ope-submit" type="submit" disabled={busy || !username.trim() || !password}>{busy ? "ĐANG XÁC THỰC…" : "ĐĂNG NHẬP ADMIN"}</button>
+    </form>
+    <div className="ope-login-notice" role="status"><ShieldCheck size={14} /><span>Phiên quản trị được xác thực phía máy chủ. Thông tin đăng nhập không nằm trong mã nguồn.</span></div>
+  </div></main>;
 }
