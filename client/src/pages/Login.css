@@ -32,3 +32,6 @@
 .ope-login-notice{display:flex;align-items:flex-start;gap:8px;border-top:1px solid #222;margin-top:26px;padding-top:14px;color:#777;font-size:10px;line-height:1.55}
 .ope-login-notice svg{flex:0 0 auto;margin-top:1px}
 .ope-login button:disabled{cursor:not-allowed}
+
+.ope-login-error{margin:3px 0 5px;color:#ff8b8b;font-size:12px;line-height:1.5}
+.ope-submit:disabled{opacity:.55;cursor:wait}
