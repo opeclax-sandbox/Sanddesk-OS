@@ -8,7 +8,7 @@ Configure these in the Pages project's Preview environment. Do not configure the
 
 - `ADMIN_USERNAME`: the exact admin login name.
 - `ADMIN_PASSWORD_HASH`: PBKDF2-SHA-256 encoded value in the format `pbkdf2$iterations$salt$hash`. Use 100,000–1,000,000 iterations, a base64url-encoded salt, and a 32-byte base64url-encoded derived key.
-- `ADMIN_SESSION_SECRET`: high-entropy signing secret used for the admin JWT. The same secret must be configured as `ADMIN_SESSION_SECRET` on the backend when that backend validates this session.
+- `ADMIN_SESSION_SECRET`: high-entropy signing secret used for the admin JWT. The same secret must be configured as `ADMIN_SESSION_SECRET` on the Vercel Preview deployment for branch `feat/admin-login-gate` when that backend validates this session.
 
 Secrets must be configured in Cloudflare and the backend runtime; never commit their values to Git or expose them through browser configuration.
 
