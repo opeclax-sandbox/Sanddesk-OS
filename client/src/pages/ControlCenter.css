@@ -117,3 +117,18 @@
 .cc-open-workspace{display:inline-flex;align-items:center;justify-content:space-between;gap:20px;min-width:220px;padding:13px 15px;border:1px solid #444;background:#111;color:#f4f4f5;text-decoration:none;font-size:12px}
 .cc-open-workspace:hover{border-color:#888;background:#171717}
 @media(max-width:640px){.cc-back-button{margin-bottom:18px}.cc-open-workspace{width:100%}}
+
+
+/* Independent repository registry: links open each project's own GitHub repository. */
+.cc-project-list{border:1px solid #292929;background:#0b0b0b}
+.cc-project-list article{min-height:64px;display:flex;align-items:center;gap:11px;padding:11px 12px;border-bottom:1px solid #222}
+.cc-project-list article:last-child{border-bottom:0}
+.cc-project-icon{width:30px;height:30px;flex:0 0 auto;display:grid;place-items:center;border:1px solid #333;background:#151515;color:#d5d5d5}
+.cc-project-list article>div{min-width:0;flex:1}
+.cc-project-list article strong,.cc-project-list article small{display:block;overflow-wrap:anywhere}
+.cc-project-list article strong{font-size:11px;font-weight:600;color:#eee}
+.cc-project-list article small{font-size:9px;line-height:1.5;color:#858585;margin-top:4px}
+.cc-project-state{flex:0 0 auto;border:1px solid #303030;padding:4px 6px;color:#999;font-size:8px;white-space:nowrap}
+.cc-project-list article>a{width:30px;height:30px;display:grid;place-items:center;flex:0 0 auto;border:1px solid #303030;color:#aaa}
+.cc-project-list article>a:hover{border-color:#777;color:#fff;background:#171717}
+@media(max-width:640px){.cc-project-list article{gap:8px;padding:10px}.cc-project-list article small{font-size:8px}.cc-project-state{font-size:7px;padding:4px}.cc-project-list article>a{width:28px;height:28px}}
