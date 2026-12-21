@@ -185,3 +185,9 @@
 .cc-coordinator-foot a{display:flex;align-items:center;gap:5px;color:#999;text-decoration:none}
 .cc-coordinator-foot a:hover{color:#fff}
 @media(max-width:420px){.cc-coordinator-head{align-items:stretch;flex-direction:column}.cc-refresh-button{width:100%}.cc-coordinator-summary article{padding:9px 7px}.cc-coordinator-summary strong{font-size:16px}.cc-coordinator-facts>div{padding:7px 5px}.cc-coordinator-facts span{font-size:7px}.cc-coordinator-facts strong{font-size:8px}.cc-coordinator-card{padding:10px}}
+
+/* External service links in workspace detail panels. */
+.cc-detail-list a{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 14px;border:1px solid #292929;background:#0d0d0d;color:#cfcfcf;font-size:12px;text-decoration:none}
+.cc-detail-list a>span:nth-child(2){flex:1}
+.cc-detail-list a>svg{color:#858585}
+.cc-detail-list a:hover{border-color:#666;background:#151515;color:#fff}
