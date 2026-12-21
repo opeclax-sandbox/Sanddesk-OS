@@ -37,6 +37,7 @@ export default function Login() {
       {error && <p className="ope-login-error" role="alert">{error}</p>}
       <button className="ope-submit" type="submit" disabled={busy || !username.trim() || !password}>{busy ? "ĐANG XÁC THỰC…" : "ĐĂNG NHẬP ADMIN"}</button>
     </form>
+    <p className="ope-login-register">Cần tài khoản thành viên? <button type="button" onClick={() => setLocation("/register")}>Đăng ký tại đây</button></p>
     <div className="ope-login-notice" role="status"><ShieldCheck size={14} /><span>Phiên quản trị được xác thực phía Cloudflare. Thông tin đăng nhập không nằm trong mã nguồn.</span></div>
   </div></main>;
 }
