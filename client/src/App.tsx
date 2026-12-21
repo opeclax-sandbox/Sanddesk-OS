@@ -10,6 +10,9 @@ import CloudSandbox from "./pages/CloudSandbox";
 import ControlCenter from "./pages/ControlCenter";
 import CodeEditor from "./pages/CodeEditor";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
+import AccountLogin from "./pages/AccountLogin";
+import Account from "./pages/Account";
 
 function AdminGate({ children }: { children: React.ReactNode }) {
   const [, setLocation] = useLocation();
@@ -35,6 +38,9 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
+      <Route path="/register" component={Register} />
+      <Route path="/account/login" component={AccountLogin} />
+      <Route path="/account" component={Account} />
       <Route path="/"><AdminGate><ControlCenter /></AdminGate></Route>
       <Route path="/desktop"><AdminGate><Home /></AdminGate></Route>
       <Route path="/cloud"><AdminGate><CloudSandbox /></AdminGate></Route>
