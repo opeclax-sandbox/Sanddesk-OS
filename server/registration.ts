@@ -157,10 +157,24 @@ export function registerRegistrationRoutes(app: Express) {
     }
     const db = await getDb();
     if (!db) { res.status(503).type("html").send(htmlPage("Máy chủ chưa sẵn sàng", "Cơ sở dữ liệu tạm thời không khả dụng.", false)); return; }
+    const [approval] = await db.select({ id: registrationApprovalTokens.id }).from(registrationApprovalTokens)
+      .where(and(eq(registrationApprovalTokens.tokenHash, digest(token)), isNull(registrationApprovalTokens.usedAt), gt(registrationApprovalTokens.expiresAt, new Date()))).limit(1);
+    if (!approval) { res.status(410).type("html").send(htmlPage("Liên kết đã hết hiệu lực", "Liên kết đã được sử dụng, hết hạn hoặc không hợp lệ.", false)); return; }
+    const verb = action === "approve" ? "DUYỆT ĐĂNG KÝ" : "XÁC NHẬN TỪ CHỐI";
+    res.set("Cache-Control", "no-store").type("html").send(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xác nhận ${verb}</title><body style="margin:0;background:#050505;color:#eee;font:15px system-ui;min-height:100vh;display:grid;place-items:center"><main style="width:min(520px,calc(100% - 40px));border:1px solid #333;padding:28px;box-sizing:border-box"><div style="font-size:10px;letter-spacing:.2em;color:#999">SANDDESK OS · ADMIN APPROVAL</div><h1 style="font-size:22px;margin:22px 0 10px">Xác nhận quyết định</h1><p style="color:#aaa;line-height:1.6">Bạn đang chọn ${action === "approve" ? "phê duyệt" : "từ chối"} yêu cầu đăng ký này. Chỉ thao tác xác nhận bên dưới mới ghi nhận quyết định.</p><form method="post" action="/api/registration/decision"><input type="hidden" name="token" value="${escapeHtml(token)}"><input type="hidden" name="action" value="${action}"><button type="submit" style="width:100%;padding:14px;background:#eee;color:#050505;border:0;font-weight:700">${verb}</button></form><p style="color:#777;font-size:11px;margin-top:18px">Liên kết hết hạn sau 48 giờ. Admin đầu tiên xác nhận sẽ quyết định yêu cầu.</p></main></body></html>`);
+  });
+
+  app.post("/api/registration/decision", async (req: Request, res: Response) => {
+    const token = typeof req.body?.token === "string" ? req.body.token : "";
+    const action = req.body?.action === "approve" ? "approve" : req.body?.action === "reject" ? "reject" : "";
+    if (!token || token.length > 128 || !action) {
+      res.status(400).type("html").send(htmlPage("Liên kết không hợp lệ", "Liên kết phê duyệt không hợp lệ.", false)); return;
+    }
+    const db = await getDb();
+    if (!db) { res.status(503).type("html").send(htmlPage("Máy chủ chưa sẵn sàng", "Cơ sở dữ liệu tạm thời không khả dụng.", false)); return; }
     try {
-      const tokenHash = digest(token);
       const [approval] = await db.select().from(registrationApprovalTokens)
-        .where(and(eq(registrationApprovalTokens.tokenHash, tokenHash), isNull(registrationApprovalTokens.usedAt), gt(registrationApprovalTokens.expiresAt, new Date()))).limit(1);
+        .where(and(eq(registrationApprovalTokens.tokenHash, digest(token)), isNull(registrationApprovalTokens.usedAt), gt(registrationApprovalTokens.expiresAt, new Date()))).limit(1);
       if (!approval) { res.status(410).type("html").send(htmlPage("Liên kết đã hết hiệu lực", "Liên kết đã được sử dụng, hết hạn hoặc không hợp lệ.", false)); return; }
       const [request] = await db.select().from(registrationRequests).where(eq(registrationRequests.id, approval.requestId)).limit(1);
       if (!request || request.status !== "pending" || request.expiresAt <= new Date()) {
@@ -206,7 +220,6 @@ export function registerRegistrationRoutes(app: Express) {
       res.status(500).type("html").send(htmlPage("Không thể xử lý", "Máy chủ không thể hoàn tất quyết định. Vui lòng liên hệ quản trị viên.", false));
     }
   });
-
 
   app.get("/api/registration/me", async (req: Request, res: Response) => {
     try {
