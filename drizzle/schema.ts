@@ -21,6 +21,7 @@ export const users = mysqlTable("users", {
   name: text("name"),
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
+  passwordHash: varchar("passwordHash", { length: 255 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -132,6 +133,44 @@ export const workflowApiKeys = mysqlTable(
   (table) => ({
     keyHashUnique: uniqueIndex("workflowApiKeys_keyHash_unique").on(table.keyHash),
     userIdx: index("workflowApiKeys_user_idx").on(table.userId),
+  }),
+);
+
+
+export const registrationRequests = mysqlTable(
+  "registrationRequests",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    name: varchar("name", { length: 120 }).notNull(),
+    email: varchar("email", { length: 320 }).notNull(),
+    passwordHash: varchar("passwordHash", { length: 255 }),
+    status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
+    expiresAt: timestamp("expiresAt", { fsp: 3 }).notNull(),
+    decidedAt: timestamp("decidedAt", { fsp: 3 }),
+    decidedBy: varchar("decidedBy", { length: 320 }),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    emailStatusIdx: index("registrationRequests_email_status_idx").on(table.email, table.status),
+    expiresIdx: index("registrationRequests_expires_idx").on(table.expiresAt),
+  }),
+);
+
+export const registrationApprovalTokens = mysqlTable(
+  "registrationApprovalTokens",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    requestId: varchar("requestId", { length: 64 }).notNull().references(() => registrationRequests.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    adminEmail: varchar("adminEmail", { length: 320 }).notNull(),
+    tokenHash: varchar("tokenHash", { length: 64 }).notNull(),
+    expiresAt: timestamp("expiresAt", { fsp: 3 }).notNull(),
+    usedAt: timestamp("usedAt", { fsp: 3 }),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    tokenHashUnique: uniqueIndex("registrationApprovalTokens_tokenHash_unique").on(table.tokenHash),
+    requestAdminUnique: uniqueIndex("registrationApprovalTokens_request_admin_unique").on(table.requestId, table.adminEmail),
+    requestIdx: index("registrationApprovalTokens_request_idx").on(table.requestId),
   }),
 );
 
