@@ -200,13 +200,15 @@ export function registerRegistrationRoutes(app: Express) {
       const requestId = randomUUID();
       const expiresAt = new Date(Date.now() + TOKEN_TTL_MS);
       const tokenRows = ADMIN_RECIPIENTS.map(adminEmail => ({ email: adminEmail, token: randomBytes(32).toString("base64url") }));
-      await db.insert(registrationRequests).values({
-        id: requestId, name, email, passwordHash: passwordHash(password),
-        status: "pending", expiresAt,
+      await db.transaction(async tx => {
+        await tx.insert(registrationRequests).values({
+          id: requestId, name, email, passwordHash: passwordHash(password),
+          status: "pending", expiresAt,
+        });
+        await tx.insert(registrationApprovalTokens).values(tokenRows.map(({ email: adminEmail, token }) => ({
+          id: randomUUID(), requestId, adminEmail, tokenHash: digest(token), expiresAt,
+        })));
       });
-      await db.insert(registrationApprovalTokens).values(tokenRows.map(({ email: adminEmail, token }) => ({
-        id: randomUUID(), requestId, adminEmail, tokenHash: digest(token), expiresAt,
-      })));
       try {
         await sendAdminRequest(req, name, email, tokenRows);
       } catch (mailError) {
