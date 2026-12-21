@@ -11,6 +11,7 @@ import { serveStatic, setupVite } from "./vite";
 import { sdk } from "./sdk";
 import { getSessionCookieOptions } from "./cookies";
 import { COOKIE_NAME } from "@shared/const";
+import { registerRegistrationRoutes } from "../registration";
 
 const ADMIN_SESSION_OPEN_ID = "sanddesk-admin";
 const ADMIN_SESSION_MS = 8 * 60 * 60 * 1000;
@@ -66,6 +67,7 @@ async function startServer() {
     }
   });
   registerOAuthRoutes(app);
+  registerRegistrationRoutes(app);
   app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
   if (process.env.NODE_ENV === "development") await setupVite(app, server);
   else serveStatic(app);
