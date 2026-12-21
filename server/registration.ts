@@ -272,10 +272,11 @@ export function registerRegistrationRoutes(app: Express) {
             name: request.name,
             email: request.email,
             loginMethod: "email-password",
-            passwordHash: request.passwordHash,
+            passwordHash: request.passwordHash || (() => { throw new Error("MISSING_PASSWORD_HASH"); })(),
             role: "user",
           });
         }
+        await tx.update(registrationRequests).set({ passwordHash: null }).where(eq(registrationRequests.id, request.id));
       });
       let notice = action === "approve" ? "Tài khoản đã được tạo. " : "Yêu cầu đã bị từ chối. ";
       try { await sendApplicantResult(request.email, request.name, action === "approve"); }
