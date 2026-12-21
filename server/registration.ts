@@ -207,6 +207,24 @@ export function registerRegistrationRoutes(app: Express) {
     }
   });
 
+
+  app.get("/api/registration/me", async (req: Request, res: Response) => {
+    try {
+      const user = await sdk.authenticateRequest(req);
+      if (user.role !== "user" || user.loginMethod !== "email-password") {
+        res.status(403).json({ error: "Member account required" }); return;
+      }
+      res.set("Cache-Control", "no-store").json({ name: user.name, email: user.email });
+    } catch {
+      res.status(401).json({ error: "Unauthorized" });
+    }
+  });
+
+  app.post("/api/registration/logout", (_req: Request, res: Response) => {
+    res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(_req), maxAge: 0 });
+    res.set("Cache-Control", "no-store").json({ success: true });
+  });
+
   app.post("/api/registration/login", async (req: Request, res: Response) => {
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
     const password = typeof req.body?.password === "string" ? req.body.password : "";
