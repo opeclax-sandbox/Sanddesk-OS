@@ -143,7 +143,7 @@ export const registrationRequests = mysqlTable(
     id: varchar("id", { length: 64 }).primaryKey(),
     name: varchar("name", { length: 120 }).notNull(),
     email: varchar("email", { length: 320 }).notNull(),
-    passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
+    passwordHash: varchar("passwordHash", { length: 255 }),
     status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
     expiresAt: timestamp("expiresAt", { fsp: 3 }).notNull(),
     decidedAt: timestamp("decidedAt", { fsp: 3 }),
