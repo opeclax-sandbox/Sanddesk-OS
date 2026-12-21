@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
-import nodemailer from "nodemailer";
+import { connect as tlsConnect, type TLSSocket } from "node:tls";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import { getDb } from "./db";
@@ -35,18 +35,91 @@ function digest(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function getMailer() {
+function readSmtpReply(socket: TLSSocket): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let buffer = "";
+    const cleanup = () => { socket.off("data", onData); socket.off("error", onError); socket.off("close", onClose); };
+    const onData = (chunk: Buffer) => {
+      buffer += chunk.toString("utf8");
+      const lines = buffer.split("\r\n").filter(Boolean);
+      const last = lines[lines.length - 1] || "";
+      if (/^\d{3} /.test(last)) { cleanup(); resolve(buffer); }
+    };
+    const onError = (error: Error) => { cleanup(); reject(error); };
+    const onClose = () => { cleanup(); reject(new Error("Gmail SMTP connection closed")); };
+    socket.on("data", onData); socket.once("error", onError); socket.once("close", onClose);
+  });
+}
+
+async function smtpCommand(socket: TLSSocket, command: string, expected: number[]): Promise<string> {
+  const replyPromise = readSmtpReply(socket);
+  socket.write(command + "\r\n");
+  const reply = await replyPromise;
+  const code = Number(reply.slice(0, 3));
+  if (!expected.includes(code)) throw new Error("Gmail SMTP rejected command (" + code + ")");
+  return reply;
+}
+
+function base64Lines(value: string): string {
+  return Buffer.from(value, "utf8").toString("base64").match(/.{1,76}/g)?.join("\r\n") || "";
+}
+
+async function sendGmailMessage(to: string, subject: string, textBody: string, htmlBody: string): Promise<void> {
   const appPassword = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s/g, "");
   if (!appPassword) throw new Error("GMAIL_APP_PASSWORD is not configured");
-  return nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: { user: SENDER, pass: appPassword },
-    connectionTimeout: 12_000,
-    greetingTimeout: 12_000,
-    socketTimeout: 20_000,
-  });
+  const socket = tlsConnect({ host: "smtp.gmail.com", port: 465, servername: "smtp.gmail.com", rejectUnauthorized: true });
+  socket.setTimeout(20_000, () => socket.destroy(new Error("Gmail SMTP timed out")));
+  try {
+    await new Promise<void>((resolve, reject) => {
+      socket.once("secureConnect", resolve);
+      socket.once("error", reject);
+    });
+    const greeting = await readSmtpReply(socket);
+    if (!greeting.startsWith("220")) throw new Error("Gmail SMTP greeting failed");
+    await smtpCommand(socket, "EHLO sanddesk-os", [250]);
+    await smtpCommand(socket, "AUTH LOGIN", [334]);
+    await smtpCommand(socket, Buffer.from(SENDER).toString("base64"), [334]);
+    await smtpCommand(socket, Buffer.from(appPassword).toString("base64"), [235]);
+    await smtpCommand(socket, "MAIL FROM:<" + SENDER + ">", [250]);
+    await smtpCommand(socket, "RCPT TO:<" + to + ">", [250, 251]);
+    await smtpCommand(socket, "DATA", [354]);
+    const boundary = "sanddesk_" + randomBytes(12).toString("hex");
+    const encodedSubject = "=?UTF-8?B?" + Buffer.from(subject, "utf8").toString("base64") + "?=";
+    const message = [
+      "From: Sanddesk OS <" + SENDER + ">",
+      "To: <" + to + ">",
+      "Subject: " + encodedSubject,
+      "MIME-Version: 1.0",
+      'Content-Type: multipart/alternative; boundary="' + boundary + '"',
+      "",
+      "--" + boundary,
+      'Content-Type: text/plain; charset="UTF-8"',
+      "Content-Transfer-Encoding: base64",
+      "",
+      base64Lines(textBody),
+      "--" + boundary,
+      'Content-Type: text/html; charset="UTF-8"',
+      "Content-Transfer-Encoding: base64",
+      "",
+      base64Lines(htmlBody),
+      "--" + boundary + "--",
+      "",
+    ].join("\r\n").replace(/\r?\n\.\r?\n/g, "\r\n..\r\n");
+    const replyPromise = readSmtpReply(socket);
+    socket.write(message + "\r\n.\r\n");
+    const dataReply = await replyPromise;
+    if (!dataReply.startsWith("250")) throw new Error("Gmail SMTP did not accept the message");
+    await smtpCommand(socket, "QUIT", [221]);
+  } finally {
+    socket.end();
+  }
+}
+
+function getMailer() {
+  return {
+    sendMail: (message: { to: string; subject: string; text: string; html: string }) =>
+      sendGmailMessage(message.to, message.subject, message.text, message.html),
+  };
 }
 
 function publicBaseUrl(req: Request): string {
