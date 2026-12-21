@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS `registrationRequests` (
   `id` varchar(64) NOT NULL,
   `name` varchar(120) NOT NULL,
   `email` varchar(320) NOT NULL,
-  `passwordHash` varchar(255) NOT NULL,
+  `passwordHash` varchar(255) NULL,
   `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
   `expiresAt` timestamp(3) NOT NULL,
   `decidedAt` timestamp(3) NULL,
