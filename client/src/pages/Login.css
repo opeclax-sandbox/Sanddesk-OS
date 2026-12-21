@@ -35,3 +35,10 @@
 
 .ope-login-error{margin:3px 0 5px;color:#ff8b8b;font-size:12px;line-height:1.5}
 .ope-submit:disabled{opacity:.55;cursor:wait}
+
+.ope-register-result{display:flex;flex-direction:column;align-items:center;gap:14px;border:1px solid #303030;padding:24px 18px;text-align:center;color:#aaa;font-size:13px;line-height:1.65}
+.ope-register-result svg{color:#ddd}
+.ope-register-result p{margin:0}
+.ope-register-result .ope-submit{width:100%;margin-top:10px}
+.ope-login-form input[type=email],.ope-login-form input[type=password]{width:100%;height:48px;border:1px solid #383838;border-radius:0;background:#0b0b0b;color:#f5f5f5;padding:0 13px;font:inherit;font-size:13px;outline:none}
+.ope-login-form input:focus{border-color:#aaa}
