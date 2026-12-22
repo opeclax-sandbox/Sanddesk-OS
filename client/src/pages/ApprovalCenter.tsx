@@ -124,7 +124,7 @@ export default function ApprovalCenter() {
     </section>
 
     <section className="approval-panel approval-audit-panel">
-      <div className="approval-panel-title"><div><span className="approval-eyebrow">IMMUTABLE EVENT HISTORY</span><h3>Approval audit trail</h3></div></div>
+      <div className="approval-panel-title"><div><span className="approval-eyebrow">APPEND-ONLY EVENT HISTORY</span><h3>Approval audit trail</h3></div></div>
       {audit.error ? <p className="approval-hint">Audit history is available to the account owner only.</p> : (audit.data ?? []).map(event=><article className="approval-audit-row" key={event.id}><span>{event.action}</span><time>{new Date(event.createdAt).toLocaleString()}</time></article>)}
     </section>
   </section>;
