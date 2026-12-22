@@ -1,5 +1,7 @@
 ALTER TABLE `users` ADD COLUMN `passwordHash` varchar(255) NULL;
 
+--> statement-breakpoint
+
 CREATE TABLE IF NOT EXISTS `registrationRequests` (
   `id` varchar(64) NOT NULL,
   `name` varchar(120) NOT NULL,
@@ -14,6 +16,8 @@ CREATE TABLE IF NOT EXISTS `registrationRequests` (
   KEY `registrationRequests_email_status_idx` (`email`, `status`),
   KEY `registrationRequests_expires_idx` (`expiresAt`)
 );
+
+--> statement-breakpoint
 
 CREATE TABLE IF NOT EXISTS `registrationApprovalTokens` (
   `id` varchar(64) NOT NULL,
