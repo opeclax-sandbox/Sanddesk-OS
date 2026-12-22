@@ -39,6 +39,7 @@ export const appRouter = router({
   system: systemRouter,
 
   approvalCenter: router({
+    access: approvalMemberProcedure.query(({ ctx }) => ({ role: ctx.approvalRole })),
     list: approvalMemberProcedure.query(async () => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
