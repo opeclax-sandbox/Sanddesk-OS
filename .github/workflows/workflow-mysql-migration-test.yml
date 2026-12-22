@@ -52,10 +52,8 @@ jobs:
       - name: Configure Git object format for repository
         run: git config --global init.defaultObjectFormat sha256
 
-      - name: Checkout feature branch
+      - name: Checkout tested revision
         uses: actions/checkout@v4
-        with:
-          ref: feat/unified-ecosystem-control-center
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -173,6 +171,9 @@ jobs:
               "workflowExecutions",
               "workflowExecutionLogs",
               "workflowApiKeys",
+              "approvalTeamMembers",
+              "approvalRequests",
+              "approvalAuditEvents",
               "__drizzle_migrations"
             ];
             const missing = expected.filter((name) => !actual.has(name));
@@ -188,7 +189,10 @@ jobs:
               ["workflowExecutions", "users"],
               ["workflowExecutionLogs", "workflowExecutions"],
               ["workflowApiKeys", "workflows"],
-              ["workflowApiKeys", "users"]
+              ["workflowApiKeys", "users"],
+              ["approvalTeamMembers", "users"],
+              ["approvalRequests", "users"],
+              ["approvalAuditEvents", "users"]
             ];
             for (const [table, parent] of expectedKeys) {
               if (!keys.some((key) => key.TABLE_NAME === table && key.REFERENCED_TABLE_NAME === parent)) {
