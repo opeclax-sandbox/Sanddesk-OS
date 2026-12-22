@@ -186,8 +186,8 @@ export function registerRegistrationRoutes(app: Express) {
     if (rateLimited(ip) || rateLimited(email || ip)) {
       res.status(429).json({ error: "Quá nhiều yêu cầu. Vui lòng thử lại sau 15 phút." }); return;
     }
-    if (name.length < 2 || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320 || password.length < 10 || password.length > 128) {
-      res.status(400).json({ error: "Thông tin không hợp lệ. Mật khẩu phải có ít nhất 10 ký tự." }); return;
+    if (name.length < 2 || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320 || password.length < 6 || password.length > 128) {
+      res.status(400).json({ error: "Thông tin không hợp lệ. Mật khẩu phải có ít nhất 6 ký tự." }); return;
     }
     const db = await getDb();
     if (!db) { res.status(503).json({ error: "Cơ sở dữ liệu chưa sẵn sàng." }); return; }
