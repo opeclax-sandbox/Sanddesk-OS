@@ -63,6 +63,9 @@ jobs:
       - name: Type check
         run: pnpm run check
 
+      - name: Bundle Vercel API handlers
+        run: pnpm exec esbuild api/oauth/callback.ts 'api/trpc/[trpc].ts' --bundle --platform=node --packages=external --format=esm --outdir=/tmp/sanddesk-api-check
+
       - name: Run tests
         run: pnpm run test
 

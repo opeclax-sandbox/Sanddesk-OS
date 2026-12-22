@@ -5,6 +5,10 @@
   "outputDirectory": "dist/public",
   "rewrites": [
     {
+      "source": "/api/oauth/github/callback",
+      "destination": "/api/oauth/callback"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
