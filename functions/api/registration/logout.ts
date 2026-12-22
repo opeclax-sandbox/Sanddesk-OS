@@ -1,3 +1,2 @@
-import { proxyRegistrationRequest } from "../../shared/registration-proxy";
-interface Env { SANDDESK_BACKEND_URL?: string }
-export const onRequestPost: PagesFunction<Env> = ({ request, env }) => proxyRegistrationRequest(request, env);
+import { noStore, sessionCookie } from "../../_shared/d1-registration";
+export const onRequestPost: PagesFunction = async () => noStore({success:true},200,{"Set-Cookie":sessionCookie("")+"; Max-Age=0"});
