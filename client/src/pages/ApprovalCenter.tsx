@@ -24,6 +24,9 @@ export default function ApprovalCenter() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const utils = trpc.useUtils();
+  const access = trpc.approvalCenter.access.useQuery(undefined, { retry: false });
+  const canSubmit = access.data?.role === "owner" || access.data?.role === "approver";
+  const canDecide = canSubmit;
   const requests = trpc.approvalCenter.list.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
   const members = trpc.approvalCenter.members.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
   const audit = trpc.approvalCenter.audit.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
@@ -77,7 +80,7 @@ export default function ApprovalCenter() {
     {feedback && <div className="approval-feedback" role="status">{feedback}<button type="button" onClick={() => setFeedback(null)} aria-label="Dismiss message"><X size={14}/></button></div>}
 
     <div className="approval-columns">
-      <form className="approval-panel" onSubmit={submit}>
+      {canSubmit ? <form className="approval-panel" onSubmit={submit}>
         <div className="approval-panel-title"><div><span className="approval-eyebrow">NEW REQUEST</span><h3>Submit for approval</h3></div><Plus size={17}/></div>
         <label>Request title<input required minLength={3} maxLength={180} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Publish HXX Preview update"/></label>
         <label>Project<select value={projectId} onChange={event => setProjectId(event.target.value)}>{independentProjects.map(project => <option key={project.id} value={project.id}>{project.repository}</option>)}<option value="sanddesk-os">Sanddesk-OS / Control Center</option></select></label>
@@ -88,7 +91,7 @@ export default function ApprovalCenter() {
         <label>Change details<textarea required minLength={3} maxLength={5000} rows={4} value={summary} onChange={event => setSummary(event.target.value)} placeholder="Describe what will change, expected impact, validation and rollback plan."/></label>
         <button className="approval-primary" type="submit" disabled={createRequest.isPending}><Plus size={15}/>{createRequest.isPending ? "Submitting…" : "Submit request"}</button>
         <p className="approval-hint">Submitting creates a review record only. It does not merge code, change data, grant access, publish content or deploy anything.</p>
-      </form>
+      </form> : <div className="approval-panel"><div className="approval-panel-title"><div><span className="approval-eyebrow">SUBMISSION ACCESS</span><h3>Team review</h3></div><ShieldCheck size={17}/></div><p className="approval-hint">{access.isLoading ? "Checking team permissions…" : access.error ? access.error.message : "Your role is read-only. An owner must assign Approver access before you can submit requests."}</p></div>}
 
       <div className="approval-panel">
         <div className="approval-panel-title"><div><span className="approval-eyebrow">DECISION QUEUE</span><h3>Requests</h3></div><button type="button" className="approval-refresh" onClick={() => void requests.refetch()}>Refresh</button></div>
@@ -103,7 +106,8 @@ export default function ApprovalCenter() {
             {row.repository && <code className="approval-repo">{row.repository}</code>}
             {row.targetUrl && <a className="approval-target" href={row.targetUrl} target="_blank" rel="noreferrer">Open target</a>}
             {row.decisionNote && <p className="approval-decision-note">Decision note: {row.decisionNote}</p>}
-            {row.status === "pending" && <div className="approval-actions"><input aria-label="Decision note" value={decisionNote} onChange={event => setDecisionNote(event.target.value)} placeholder="Decision note (optional)"/><button type="button" onClick={() => decide.mutate({id:row.id,decision:"approved",note:decisionNote || undefined})} disabled={decide.isPending}>Approve</button><button type="button" className="is-reject" onClick={() => decide.mutate({id:row.id,decision:"rejected",note:decisionNote || undefined})} disabled={decide.isPending}>Reject</button></div>}
+            {row.status === "pending" && canDecide && <div className="approval-actions"><input aria-label="Decision note" value={decisionNote} onChange={event => setDecisionNote(event.target.value)} placeholder="Decision note (optional)"/><button type="button" onClick={() => decide.mutate({id:row.id,decision:"approved",note:decisionNote || undefined})} disabled={decide.isPending}>Approve</button><button type="button" className="is-reject" onClick={() => decide.mutate({id:row.id,decision:"rejected",note:decisionNote || undefined})} disabled={decide.isPending}>Reject</button></div>}
+            {row.status === "pending" && !canDecide && <p className="approval-owner-only">Your team role is read-only; an approver must make this decision.</p>}
             {row.environment === "production" && row.status === "pending" && <p className="approval-owner-only"><ShieldCheck size={12}/> Only the account owner can approve Production requests.</p>}
           </article>)}
         </div>
