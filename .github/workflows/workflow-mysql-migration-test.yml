@@ -155,10 +155,10 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import mysql from "mysql2/promise";
-          import { readFileSync } from "node:fs";
+          import { readFileSync, readdirSync } from "node:fs";
           const db = await mysql.createConnection(process.env.DATABASE_URL);
           try {
-            const generated = readdirSync("drizzle").find((name) => /^\\d+_workflow_builder\\.sql$/.test(name));
+            const generated = readdirSync("drizzle").find((name) => /^\d+_workflow_builder\.sql$/.test(name));
             if (!generated) throw new Error("Drizzle Kit did not produce the expected schema migration.");
             for (const file of ["drizzle/0000_initial_users.sql", "drizzle/" + generated]) {
               const sql = readFileSync(file, "utf8");
