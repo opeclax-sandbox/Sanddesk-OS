@@ -13,15 +13,18 @@ import { readAllGitHubProjectSnapshots } from "./githubCoordinator";
 const approvalMemberProcedure = publicProcedure.use(async ({ ctx, next }) => {
   const user = ctx.user;
   if (!user) throw new TRPCError({ code: "UNAUTHORIZED" });
+  let approvalRole: "owner" | "approver" | "viewer";
   if (user.role === "admin") {
-    return next({ ctx: { ...ctx, user, approvalRole: "owner" as const } });
+    approvalRole = "owner";
+  } else {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
+    const [membership] = await db.select({ role: approvalTeamMembers.role }).from(approvalTeamMembers)
+      .where(and(eq(approvalTeamMembers.userId, user.id), eq(approvalTeamMembers.active, true))).limit(1);
+    if (!membership) throw new TRPCError({ code: "FORBIDDEN", message: "You are not a member of the approval team." });
+    approvalRole = membership.role;
   }
-  const db = await getDb();
-  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
-  const [membership] = await db.select({ role: approvalTeamMembers.role }).from(approvalTeamMembers)
-    .where(and(eq(approvalTeamMembers.userId, user.id), eq(approvalTeamMembers.active, true))).limit(1);
-  if (!membership) throw new TRPCError({ code: "FORBIDDEN", message: "You are not a member of the approval team." });
-  return next({ ctx: { ...ctx, user, approvalRole: membership.role } });
+  return next({ ctx: { ...ctx, user, approvalRole } });
 });
 
 const approvalApproverProcedure = approvalMemberProcedure.use(({ ctx, next }) => {
