@@ -17,13 +17,13 @@ export const appRouter = router({
   approvalCenter: router({
     list: publicProcedure.use(async ({ ctx, next }) => {
       if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
-      if (ctx.user.role === "admin") return next({ ctx: { ...ctx, approvalRole: "owner" as const } });
+      if (ctx.user.role === "admin") return next({ ctx: { ...ctx, user: ctx.user, approvalRole: "owner" as const } });
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
       const [membership] = await db.select({ role: approvalTeamMembers.role }).from(approvalTeamMembers)
         .where(and(eq(approvalTeamMembers.userId, ctx.user.id), eq(approvalTeamMembers.active, true))).limit(1);
       if (!membership) throw new TRPCError({ code: "FORBIDDEN", message: "You are not a member of the approval team." });
-      return next({ ctx: { ...ctx, approvalRole: membership.role } });
+      return next({ ctx: { ...ctx, user: ctx.user, approvalRole: membership.role } });
     }).query(async () => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
