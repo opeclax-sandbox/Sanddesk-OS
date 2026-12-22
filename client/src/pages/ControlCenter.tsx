@@ -149,7 +149,7 @@ export default function ControlCenter() {
       <aside className={`cc-sidebar${menuOpen ? " is-open" : ""}`}>
         <div className="cc-brand">
           <div className="cc-mark"><Command size={18} /></div>
-          <div><strong>SANDBOX</strong><span>UNIFIED ECOSYSTEM</span></div>
+          <div><strong>OPECLAX</strong><span>MASTER CONTROL CENTER</span></div>
           <button className="cc-close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={18} /></button>
         </div>
         <div className="cc-org-label">CONTROL CENTER</div>
@@ -172,7 +172,7 @@ export default function ControlCenter() {
       <section className="cc-main">
         <header className="cc-topbar">
           <button className="cc-menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
-          <div className="cc-breadcrumb"><span>SANDBOX</span><b>/</b>{selected ? selected.name : current.label}</div>
+          <div className="cc-breadcrumb"><span>OPECLAX</span><b>/</b>{selected ? selected.name : current.label}</div>
           <div className="cc-top-actions"><span className="cc-env"><i />READ-ONLY GITHUB</span><span className="cc-avatar">OS</span></div>
         </header>
 
@@ -181,7 +181,7 @@ export default function ControlCenter() {
             <>
               <button className="cc-back-button" onClick={() => setSelectedWorkspace(null)}><ArrowLeft size={15} /> Back to all groups</button>
               <div className="cc-page-heading">
-                <div><div className="cc-eyebrow">SANDBOX / WORKSPACE DETAIL</div><h1>{selected.name}</h1><p>{selected.detail}</p></div>
+                <div><div className="cc-eyebrow">OPECLAX / WORKSPACE DETAIL</div><h1>{selected.name}</h1><p>{selected.detail}</p></div>
                 <StatusPill>{selected.state}</StatusPill>
               </div>
               <section className="cc-section">
@@ -207,7 +207,7 @@ export default function ControlCenter() {
           ) : (
             <>
               <div className="cc-page-heading">
-                <div><div className="cc-eyebrow">OPECLAX SANDBOX / ECOSYSTEM</div><h1>{active === "overview" ? "Sandbox Control Center" : current.label}</h1><p>Một dashboard quản trị tổng quan cho tất cả nhóm, workspace và hệ thống Sandbox.</p></div>
+                <div><div className="cc-eyebrow">OPECLAX / MASTER CONTROL</div><h1>{active === "overview" ? "OPECLAX Master Control Center" : current.label}</h1><p>Một dashboard quản trị tổng quan cho tất cả nhóm, workspace và hệ thống Sandbox.</p></div>
                 <a className="cc-github-link" href="https://github.com/opeclax-sandbox" target="_blank" rel="noreferrer"><GitBranch size={15} /> GitHub organization <ArrowUpRight size={14} /></a>
               </div>
 
@@ -251,7 +251,7 @@ export default function ControlCenter() {
               {active === "security" && <section className="cc-section"><div className="cc-section-heading"><div><span className="cc-eyebrow">GOVERNANCE</span><h2>Security & audit</h2></div></div><div className="cc-security-panel"><LockKeyhole size={22}/><div><strong>Audit pipeline not configured</strong><p>Access policies, secret references, activity logs and deployment approvals are pending provider verification.</p></div></div><div className="cc-security-grid"><article><ShieldCheck size={18}/><strong>Access control</strong><span>Pending setup</span></article><article><HardDrive size={18}/><strong>Secret management</strong><span>External provider required</span></article><article><Gauge size={18}/><strong>Runtime policies</strong><span>Pending review</span></article><article><Package size={18}/><strong>Artifact integrity</strong><span>Pending setup</span></article></div></section>}
             </>
           )}
-          <footer className="cc-footer"><span>SANDBOX CONTROL CENTER</span><span>Unified overview · integrations pending verification</span></footer>
+          <footer className="cc-footer"><span>OPECLAX MASTER CONTROL CENTER</span><span>Unified overview · integrations pending verification</span></footer>
         </div>
       </section>
     </main>
