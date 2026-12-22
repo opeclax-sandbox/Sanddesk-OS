@@ -37,10 +37,10 @@ export default function Register() {
       <form className="ope-login-form" onSubmit={submit}>
         <label htmlFor="reg-name">Họ và tên</label><input id="reg-name" autoComplete="name" value={name} onChange={e=>setName(e.target.value)} required minLength={2} maxLength={120} placeholder="Tên hiển thị"/>
         <label htmlFor="reg-email">Email</label><input id="reg-email" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={320} placeholder="you@example.com"/>
-        <label htmlFor="reg-password">Mật khẩu</label><input id="reg-password" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={10} maxLength={128} placeholder="Ít nhất 10 ký tự"/>
-        <label htmlFor="reg-confirm">Xác nhận mật khẩu</label><input id="reg-confirm" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required minLength={10} maxLength={128} placeholder="Nhập lại mật khẩu"/>
+        <label htmlFor="reg-password">Mật khẩu</label><input id="reg-password" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={6} maxLength={128} placeholder="Ít nhất 6 ký tự"/>
+        <label htmlFor="reg-confirm">Xác nhận mật khẩu</label><input id="reg-confirm" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required minLength={6} maxLength={128} placeholder="Nhập lại mật khẩu"/>
         {error && <p className="ope-login-error" role="alert">{error}</p>}
-        <button className="ope-submit" type="submit" disabled={busy || !name.trim() || !email.trim() || password.length<10 || !confirm}>{busy ? "ĐANG GỬI YÊU CẦU…" : "GỬI YÊU CẦU ĐĂNG KÝ"}</button>
+        <button className="ope-submit" type="submit" disabled={busy || !name.trim() || !email.trim() || password.length<6 || !confirm}>{busy ? "ĐANG GỬI YÊU CẦU…" : "GỬI YÊU CẦU ĐĂNG KÝ"}</button>
         <p className="ope-login-register">Đã có tài khoản? <button type="button" onClick={()=>setLocation("/account/login")}>Đăng nhập</button></p>
       </form>}
     <div className="ope-login-notice"><ShieldCheck size={14}/><span>Mật khẩu được băm trước khi lưu. Không gửi mật khẩu qua email. Admin sẽ nhận liên kết phê duyệt riêng.</span></div>
