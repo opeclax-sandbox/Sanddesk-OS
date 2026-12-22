@@ -83,7 +83,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { createRequire } from "node:module";
-          import { readFileSync } from "node:fs";
+          import { readFileSync, readdirSync } from "node:fs";
           import { dirname, join } from "node:path";
           const require = createRequire(import.meta.url);
           let dir = dirname(require.resolve("drizzle-kit"));
@@ -158,8 +158,7 @@ jobs:
           import { readFileSync } from "node:fs";
           const db = await mysql.createConnection(process.env.DATABASE_URL);
           try {
-            const files = ["drizzle/0000_initial_users.sql", ...process.cwd().split("/")].filter(Boolean);
-            const generated = (await import("node:fs")).readdirSync("drizzle").find((name) => /^\\d+_workflow_builder\\.sql$/.test(name));
+            const generated = readdirSync("drizzle").find((name) => /^\\d+_workflow_builder\\.sql$/.test(name));
             if (!generated) throw new Error("Drizzle Kit did not produce the expected schema migration.");
             for (const file of ["drizzle/0000_initial_users.sql", "drizzle/" + generated]) {
               const sql = readFileSync(file, "utf8");
