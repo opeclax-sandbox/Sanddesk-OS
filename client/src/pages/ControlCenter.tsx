@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  AlertTriangle, ArrowLeft, ArrowUpRight, Bot, Boxes, CheckCircle2, Clock3, Cloud, Code2, Command, ExternalLink,
+  AlertTriangle, ArrowLeft, ArrowUpRight, Bot, Boxes, CheckCircle2, Clock3, Cloud, Code2, Command, ExternalLink, ClipboardCheck,
   Database, FileText, FolderGit2, Gauge, GitBranch, GitCommit, GitPullRequest, HardDrive,
   LayoutDashboard, LockKeyhole, Menu, Package, RefreshCw, Rocket,
   Server, ShieldCheck, Terminal, Workflow, X,
@@ -10,13 +10,15 @@ import "./ControlCenter.css";
 import { independentProjects } from "../data/projectRegistry";
 import type { ProjectSnapshot } from "@shared/githubCoordinator";
 import { trpc } from "../lib/trpc";
+import ApprovalCenter from "./ApprovalCenter";
 
-type Section = "overview" | "workspaces" | "projects" | "infrastructure" | "security";
+type Section = "overview" | "workspaces" | "projects" | "approvals" | "infrastructure" | "security";
 
 const navigation: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "workspaces", label: "All groups", icon: Boxes },
   { id: "projects", label: "Projects & Repos", icon: FolderGit2 },
+  { id: "approvals", label: "Approval Center", icon: ClipboardCheck },
   { id: "infrastructure", label: "Infrastructure", icon: Cloud },
   { id: "security", label: "Security & Audit", icon: ShieldCheck },
 ];
@@ -241,6 +243,8 @@ export default function ControlCenter() {
               {active === "workspaces" && <section className="cc-section"><div className="cc-section-heading"><div><span className="cc-eyebrow">WORKSPACE REGISTRY</span><h2>All groups</h2></div></div><div className="cc-card-grid">{workspaces.map((item) => { const Icon = item.icon; return <button type="button" className="cc-module-card cc-module-button" key={item.name} onClick={() => openWorkspace(item.name)}><div className="cc-card-top"><span className="cc-icon-box"><Icon size={18} /></span><StatusPill>{item.state}</StatusPill></div><h3>{item.name}</h3><p>{item.detail}</p><div className="cc-card-footer"><span>OPEN GROUP</span><ArrowUpRight size={15} /></div></button>; })}</div></section>}
 
               {active === "projects" && <ProjectCoordinator />}
+
+              {active === "approvals" && <ApprovalCenter />}
 
               {active === "infrastructure" && <section className="cc-section"><div className="cc-section-heading"><div><span className="cc-eyebrow">SERVICE PROVIDERS</span><h2>Infrastructure registry</h2></div></div><div className="cc-infra-grid">{[{name:"Cloudflare",desc:"DNS, Workers, R2, Queues",icon:Cloud},{name:"Vercel",desc:"Web hosting and deployments",icon:Rocket},{name:"Neon / Database",desc:"Managed database services",icon:Database},{name:"Runtime / Sandbox",desc:"PTY, processes and isolated execution",icon:Server}].map((item) => { const Icon=item.icon; return <article key={item.name}><Icon size={19}/><strong>{item.name}</strong><span>{item.desc}</span><StatusPill>Not connected</StatusPill></article>; })}</div><p className="cc-note">No provider connection is asserted until verified.</p></section>}
 
