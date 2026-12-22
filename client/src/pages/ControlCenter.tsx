@@ -40,6 +40,14 @@ function ProjectCoordinator() {
   const [lastChecked, setLastChecked] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const snapshotsQuery = trpc.githubCoordinator.snapshotAll.useQuery(undefined, { enabled: false, retry: false });
+  const approvalAccess = trpc.approvalCenter.access.useQuery(undefined, { retry: false });
+  const approvalRows = trpc.approvalCenter.list.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
+  const approvalUtils = trpc.useUtils();
+  const [queueFeedback, setQueueFeedback] = useState<string | null>(null);
+  const queuePullRequest = trpc.approvalCenter.create.useMutation({
+    onSuccess: async () => { setQueueFeedback("Pull request added to the team approval queue."); await approvalUtils.approvalCenter.list.invalidate(); },
+    onError: error => setQueueFeedback(error.message),
+  });
 
   const scan = async () => {
     if (loading) return;
@@ -83,6 +91,7 @@ function ProjectCoordinator() {
     {loading && <div className="cc-scan-progress"><span style={{ width: `${(progress / 11) * 100}%` }} /></div>}
     <p className="cc-note">{lastChecked ? `Last checked: ${new Date(lastChecked).toLocaleString()}` : "Waiting for the first GitHub read."} · Maximum 2 repositories are queried concurrently. No automatic polling. {snapshots.some((item) => item.rateLimitRemaining !== null) ? `API quota remaining: ${Math.min(...snapshots.map((item) => item.rateLimitRemaining).filter((value): value is number => value !== null))}` : ""}</p>
     {scanError && <p className="cc-coordinator-error"><AlertTriangle size={12} />{scanError}</p>}
+    {queueFeedback && <p className="cc-note" role="status">{queueFeedback}</p>}
     <div className="cc-coordinator-list">
       {independentProjects.map((project) => {
         const snapshot = snapshots.find((item) => item.projectId === project.id);
@@ -112,7 +121,11 @@ function ProjectCoordinator() {
               {snapshot.branches.length ? snapshot.branches.map((item) => <div className="cc-detail-row" key={item.name}><span>{item.name}{item.protected ? " · protected" : ""}</span><code>{item.sha.slice(0, 7)}</code></div>) : <p className="cc-note">No branch data returned.</p>}
             </details>
             <details><summary><GitPullRequest size={13} /> Pull requests ({snapshot.pullRequests.length})</summary>
-              {snapshot.pullRequests.length ? snapshot.pullRequests.slice(0, 8).map((item) => <a className="cc-detail-row" href={item.url} target="_blank" rel="noreferrer" key={item.number}><span>#{item.number} {item.title}{item.draft ? " · Draft" : ""}</span><code>{item.state}</code></a>) : <p className="cc-note">No pull requests returned.</p>}
+              {snapshot.pullRequests.length ? snapshot.pullRequests.slice(0, 8).map((item) => {
+                const requestTitle = "Review " + project.owner + "/" + project.repository + "#" + item.number + ": " + item.title;
+                const alreadyQueued = (approvalRows.data ?? []).some((request) => request.title === requestTitle && request.status === "pending");
+                return <div className="cc-detail-row cc-pr-detail-row" key={item.number}><a href={item.url} target="_blank" rel="noreferrer"><span>#{item.number} {item.title}{item.draft ? " · Draft" : ""}</span><code>{item.state}</code></a>{item.state === "open" && (approvalAccess.data?.role === "owner" || approvalAccess.data?.role === "approver") && <button type="button" className="cc-pr-queue-button" disabled={alreadyQueued || queuePullRequest.isPending} onClick={() => queuePullRequest.mutate({ title: requestTitle, summary: "Team review requested for " + project.owner + "/" + project.repository + " pull request #" + item.number + ".\n\nHead: " + item.head + "\nBase: " + item.base + "\nDraft: " + (item.draft ? "yes" : "no") + "\n\nReview the GitHub pull request and record the team decision here. Approval does not merge the pull request or execute any external action.", kind: "code", projectId: project.id, repository: project.owner + "/" + project.repository, environment: "other", targetUrl: item.url, payload: { source: "github_pull_request", number: item.number, head: item.head, base: item.base, draft: item.draft, url: item.url } })}>{alreadyQueued ? "Queued" : "Request approval"}</button>}</div>;
+              }) : <p className="cc-note">No pull requests returned.</p>}
             </details>
             <details><summary><Workflow size={13} /> GitHub Actions ({snapshot.workflowRuns.length})</summary>
               {snapshot.workflowRuns.length ? snapshot.workflowRuns.slice(0, 5).map((item) => <a className="cc-detail-row" href={item.url} target="_blank" rel="noreferrer" key={item.id}><span>{item.name} · {item.branch}</span><code>{item.conclusion ?? item.status}</code></a>) : <p className="cc-note">No workflow runs returned. Actions may be disabled or unavailable.</p>}
