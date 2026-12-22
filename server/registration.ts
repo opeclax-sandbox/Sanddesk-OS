@@ -166,7 +166,6 @@ async function sendAdminRequest(req: Request, name: string, email: string, token
 async function sendApplicantResult(email: string, name: string, approved: boolean) {
   const mailer = getMailer();
   await mailer.sendMail({
-    from: `Sanddesk OS <${SENDER}>`,
     to: email,
     subject: approved ? "Sanddesk OS — tài khoản đã được duyệt" : "Sanddesk OS — kết quả đăng ký",
     text: approved
