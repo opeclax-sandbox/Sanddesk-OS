@@ -3,7 +3,6 @@ import { COOKIE_NAME, SESSION_SECONDS, getCookie, cookieHeader } from "./admin-a
 export interface RegistrationEnv {
   SANDDESK_DB: D1Database;
   ADMIN_SESSION_SECRET?: string;
-  MANUS_PROJECT_ID?: string;
 }
 const enc = new TextEncoder();
 function b64(bytes: Uint8Array) { let s=""; for (const b of bytes) s+=String.fromCharCode(b); return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,""); }
@@ -25,10 +24,10 @@ export async function verifyPassword(password:string,encoded:string) {
     let diff=0; for(let i=0;i<a.length;i++)diff|=a[i]^b[i]; return diff===0;
   } catch { return false; }
 }
-export async function createMemberSession(openId:string,name:string,secret:string,appId:string) {
+export async function createMemberSession(openId:string,name:string,secret:string) {
   const now=Math.floor(Date.now()/1000);
   const header=b64(enc.encode(JSON.stringify({alg:"HS256",typ:"JWT"})));
-  const payload=b64(enc.encode(JSON.stringify({openId,appId,name,iat:now,exp:now+SESSION_SECONDS})));
+  const payload=b64(enc.encode(JSON.stringify({openId,appId:"sanddesk-os",name,iat:now,exp:now+SESSION_SECONDS})));
   const input=header+"."+payload; const sig=await crypto.subtle.sign("HMAC",await hmac(secret),enc.encode(input));
   return input+"."+b64(new Uint8Array(sig));
 }
@@ -39,7 +38,7 @@ export async function verifyMemberSession(request:Request,env:RegistrationEnv) {
   try {
     const header=JSON.parse(new TextDecoder().decode(unb64(p[0]))),payload=JSON.parse(new TextDecoder().decode(unb64(p[1])));
     const now=Math.floor(Date.now()/1000);
-    if(header.alg!=="HS256"||payload.appId!==(env.MANUS_PROJECT_ID||"")||!payload.openId||payload.openId==="sanddesk-admin"||!Number.isInteger(payload.exp)||payload.exp<=now)return null;
+    if(header.alg!=="HS256"||payload.appId!=="sanddesk-os"||!payload.openId||payload.openId==="sanddesk-admin"||!Number.isInteger(payload.exp)||payload.exp<=now)return null;
     const ok=await crypto.subtle.verify("HMAC",await hmac(secret),unb64(p[2]),enc.encode(p[0]+"."+p[1]));
     return ok?{openId:String(payload.openId),name:String(payload.name||"")}:null;
   } catch { return null; }
