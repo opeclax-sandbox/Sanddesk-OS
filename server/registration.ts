@@ -174,7 +174,7 @@ async function sendApplicantResult(email: string, name: string, approved: boolea
       ? `Xin chào ${name}, yêu cầu đăng ký của bạn đã được duyệt. Bạn có thể đăng nhập bằng email và mật khẩu đã đăng ký tại ${process.env.PUBLIC_APP_URL || ""}/account/login.`
       : `Xin chào ${name}, yêu cầu đăng ký Sanddesk OS của bạn đã bị từ chối.`,
     html: approved
-      ? `<div style="font:14px Arial;color:#222"><h2>Sanddesk OS</h2><p>Xin chào ${escapeHtml(name)}, yêu cầu đăng ký của bạn đã được duyệt.</p><p><a href="${escapeHtml((process.env.PUBLIC_APP_URL || "").replace(/\\/$/, "") + "/account/login")}">Đăng nhập vào Sanddesk OS</a></p></div>`
+      ? `<div style="font:14px Arial;color:#222"><h2>Sanddesk OS</h2><p>Xin chào ${escapeHtml(name)}, yêu cầu đăng ký của bạn đã được duyệt.</p><p><a href="${escapeHtml((process.env.PUBLIC_APP_URL || "").replace(/\/$/, "") + "/account/login")}">Đăng nhập vào Sanddesk OS</a></p></div>`
       : `<div style="font:14px Arial;color:#222"><h2>Sanddesk OS</h2><p>Xin chào ${escapeHtml(name)}, yêu cầu đăng ký của bạn đã bị từ chối.</p></div>`,
   });
 }
