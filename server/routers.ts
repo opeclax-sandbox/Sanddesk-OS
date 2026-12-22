@@ -10,35 +10,38 @@ import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { readAllGitHubProjectSnapshots } from "./githubCoordinator";
 
+const approvalMemberProcedure = publicProcedure.use(async ({ ctx, next }) => {
+  const user = ctx.user;
+  if (!user) throw new TRPCError({ code: "UNAUTHORIZED" });
+  if (user.role === "admin") {
+    return next({ ctx: { ...ctx, user, approvalRole: "owner" as const } });
+  }
+  const db = await getDb();
+  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
+  const [membership] = await db.select({ role: approvalTeamMembers.role }).from(approvalTeamMembers)
+    .where(and(eq(approvalTeamMembers.userId, user.id), eq(approvalTeamMembers.active, true))).limit(1);
+  if (!membership) throw new TRPCError({ code: "FORBIDDEN", message: "You are not a member of the approval team." });
+  return next({ ctx: { ...ctx, user, approvalRole: membership.role } });
+});
+
+const approvalApproverProcedure = approvalMemberProcedure.use(({ ctx, next }) => {
+  if (ctx.approvalRole === "viewer") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Only owners and approvers can submit or decide requests." });
+  }
+  return next();
+});
+
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
 
   approvalCenter: router({
-    list: publicProcedure.use(async ({ ctx, next }) => {
-      if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
-      if (ctx.user.role === "admin") return next({ ctx: { ...ctx, user: ctx.user, approvalRole: "owner" as const } });
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
-      const [membership] = await db.select({ role: approvalTeamMembers.role }).from(approvalTeamMembers)
-        .where(and(eq(approvalTeamMembers.userId, ctx.user.id), eq(approvalTeamMembers.active, true))).limit(1);
-      if (!membership) throw new TRPCError({ code: "FORBIDDEN", message: "You are not a member of the approval team." });
-      return next({ ctx: { ...ctx, user: ctx.user, approvalRole: membership.role } });
-    }).query(async () => {
+    list: approvalMemberProcedure.query(async () => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
       return db.select().from(approvalRequests).orderBy(desc(approvalRequests.createdAt)).limit(100);
     }),
-    create: publicProcedure.use(async ({ ctx, next }) => {
-      if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
-      if (ctx.user.role === "admin") return next({ ctx: { ...ctx, approvalRole: "owner" as const } });
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
-      const [membership] = await db.select({ role: approvalTeamMembers.role }).from(approvalTeamMembers)
-        .where(and(eq(approvalTeamMembers.userId, ctx.user.id), eq(approvalTeamMembers.active, true))).limit(1);
-      if (!membership || membership.role !== "approver") throw new TRPCError({ code: "FORBIDDEN", message: "Only owners and approvers can submit approval requests." });
-      return next({ ctx: { ...ctx, approvalRole: membership.role } });
-    }).input(z.object({
+    create: approvalApproverProcedure.input(z.object({
       title: z.string().trim().min(3).max(180),
       summary: z.string().trim().min(3).max(5000),
       kind: z.enum(["code", "project_update", "data", "deployment", "publishing", "access", "sync", "configuration"]),
@@ -62,36 +65,28 @@ export const appRouter = router({
       });
       return { id, status: "pending" as const };
     }),
-    decide: publicProcedure.use(async ({ ctx, next }) => {
-      if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
-      if (ctx.user.role === "admin") return next({ ctx: { ...ctx, approvalRole: "owner" as const } });
+    decide: approvalApproverProcedure.input(z.object({
+      id: z.string().uuid(), decision: z.enum(["approved", "rejected"]), note: z.string().trim().max(3000).optional(),
+    })).mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
-      const [membership] = await db.select({ role: approvalTeamMembers.role }).from(approvalTeamMembers)
-        .where(and(eq(approvalTeamMembers.userId, ctx.user.id), eq(approvalTeamMembers.active, true))).limit(1);
-      if (!membership || membership.role !== "approver") throw new TRPCError({ code: "FORBIDDEN", message: "Only owners and approvers can decide requests." });
-      return next({ ctx: { ...ctx, approvalRole: membership.role } });
-    }).input(z.object({ id: z.string().uuid(), decision: z.enum(["approved", "rejected"]), note: z.string().trim().max(3000).optional() }))
-      .mutation(async ({ ctx, input }) => {
-        const db = await getDb();
-        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
-        await db.transaction(async (tx) => {
-          const [request] = await tx.select().from(approvalRequests).where(eq(approvalRequests.id, input.id)).for("update");
-          if (!request) throw new TRPCError({ code: "NOT_FOUND", message: "Approval request not found." });
-          if (request.status !== "pending") throw new TRPCError({ code: "CONFLICT", message: "This request has already been decided." });
-          if (request.environment === "production" && ctx.user.role !== "admin") {
-            throw new TRPCError({ code: "FORBIDDEN", message: "Production approval is reserved for the account owner." });
-          }
-          await tx.update(approvalRequests).set({
-            status: input.decision, decidedBy: ctx.user.id, decisionNote: input.note ?? null, decidedAt: new Date(),
-          }).where(eq(approvalRequests.id, input.id));
-          await tx.insert(approvalAuditEvents).values({
-            id: randomUUID(), actorId: ctx.user.id, requestId: input.id, action: "request." + input.decision,
-            detail: { note: input.note ?? null, environment: request.environment },
-          });
+      await db.transaction(async (tx) => {
+        const [request] = await tx.select().from(approvalRequests).where(eq(approvalRequests.id, input.id)).for("update");
+        if (!request) throw new TRPCError({ code: "NOT_FOUND", message: "Approval request not found." });
+        if (request.status !== "pending") throw new TRPCError({ code: "CONFLICT", message: "This request has already been decided." });
+        if (request.environment === "production" && ctx.approvalRole !== "owner") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Production approval is reserved for the account owner." });
+        }
+        await tx.update(approvalRequests).set({
+          status: input.decision, decidedBy: ctx.user.id, decisionNote: input.note ?? null, decidedAt: new Date(),
+        }).where(eq(approvalRequests.id, input.id));
+        await tx.insert(approvalAuditEvents).values({
+          id: randomUUID(), actorId: ctx.user.id, requestId: input.id, action: "request." + input.decision,
+          detail: { note: input.note ?? null, environment: request.environment },
         });
-        return { id: input.id, status: input.decision };
-      }),
+      });
+      return { id: input.id, status: input.decision };
+    }),
     members: adminProcedure.query(async () => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Approval database is unavailable." });
