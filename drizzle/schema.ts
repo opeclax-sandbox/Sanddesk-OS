@@ -174,6 +174,64 @@ export const registrationApprovalTokens = mysqlTable(
   }),
 );
 
+
+export const approvalTeamMembers = mysqlTable(
+  "approvalTeamMembers",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    userId: int("userId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    role: mysqlEnum("role", ["approver", "viewer"]).default("viewer").notNull(),
+    active: boolean("active").default(true).notNull(),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    userUnique: uniqueIndex("approvalTeamMembers_user_unique").on(table.userId),
+    activeRoleIdx: index("approvalTeamMembers_active_role_idx").on(table.active, table.role),
+  }),
+);
+
+export const approvalRequests = mysqlTable(
+  "approvalRequests",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    title: varchar("title", { length: 180 }).notNull(),
+    summary: text("summary").notNull(),
+    kind: mysqlEnum("kind", ["code", "project_update", "data", "deployment", "publishing", "access", "sync", "configuration"]).notNull(),
+    projectId: varchar("projectId", { length: 128 }).notNull(),
+    repository: varchar("repository", { length: 255 }),
+    environment: mysqlEnum("environment", ["preview", "production", "other"]).default("other").notNull(),
+    targetUrl: varchar("targetUrl", { length: 2048 }),
+    payload: json("payload").$type<Record<string, unknown>>(),
+    status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
+    requestedBy: int("requestedBy").notNull().references(() => users.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    decidedBy: int("decidedBy").references(() => users.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    decisionNote: text("decisionNote"),
+    decidedAt: timestamp("decidedAt", { fsp: 3 }),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    statusCreatedIdx: index("approvalRequests_status_created_idx").on(table.status, table.createdAt),
+    projectIdx: index("approvalRequests_project_idx").on(table.projectId, table.createdAt),
+    requesterIdx: index("approvalRequests_requester_idx").on(table.requestedBy),
+  }),
+);
+
+export const approvalAuditEvents = mysqlTable(
+  "approvalAuditEvents",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    actorId: int("actorId").notNull().references(() => users.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    requestId: varchar("requestId", { length: 64 }),
+    action: varchar("action", { length: 64 }).notNull(),
+    detail: json("detail").$type<Record<string, unknown>>(),
+    createdAt: timestamp("createdAt", { fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    requestIdx: index("approvalAuditEvents_request_idx").on(table.requestId, table.createdAt),
+    actorIdx: index("approvalAuditEvents_actor_idx").on(table.actorId, table.createdAt),
+  }),
+);
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type Workflow = typeof workflows.$inferSelect;
