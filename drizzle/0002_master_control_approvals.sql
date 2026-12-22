@@ -10,6 +10,8 @@ CREATE TABLE `approvalTeamMembers` (
   CONSTRAINT `approvalTeamMembers_user_fk` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+--> statement-breakpoint
+
 CREATE TABLE `approvalRequests` (
   `id` varchar(64) NOT NULL,
   `title` varchar(180) NOT NULL,
@@ -33,6 +35,8 @@ CREATE TABLE `approvalRequests` (
   CONSTRAINT `approvalRequests_requester_fk` FOREIGN KEY (`requestedBy`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `approvalRequests_decider_fk` FOREIGN KEY (`decidedBy`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 );
+
+--> statement-breakpoint
 
 CREATE TABLE `approvalAuditEvents` (
   `id` varchar(64) NOT NULL,
