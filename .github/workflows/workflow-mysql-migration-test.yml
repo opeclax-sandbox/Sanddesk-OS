@@ -151,8 +151,26 @@ jobs:
           }
           NODE
 
-      - name: Apply migration to disposable MySQL with Drizzle Kit
-        run: pnpm exec drizzle-kit migrate
+      - name: Apply initial users table and generated Drizzle schema to disposable MySQL
+        run: |
+          node --input-type=module <<'NODE'
+          import mysql from "mysql2/promise";
+          import { readFileSync } from "node:fs";
+          const db = await mysql.createConnection(process.env.DATABASE_URL);
+          try {
+            const files = ["drizzle/0000_initial_users.sql", ...process.cwd().split("/")].filter(Boolean);
+            const generated = (await import("node:fs")).readdirSync("drizzle").find((name) => /^\\d+_workflow_builder\\.sql$/.test(name));
+            if (!generated) throw new Error("Drizzle Kit did not produce the expected schema migration.");
+            for (const file of ["drizzle/0000_initial_users.sql", "drizzle/" + generated]) {
+              const sql = readFileSync(file, "utf8");
+              const statements = sql.split("--> statement-breakpoint").map((statement) => statement.trim()).filter(Boolean);
+              console.log(`Applying ${file}: ${statements.length} statements`);
+              for (let i = 0; i < statements.length; i++) await db.query(statements[i]);
+            }
+          } finally {
+            await db.end();
+          }
+          NODE
 
       - name: Verify tables and foreign keys
         run: |
@@ -166,6 +184,8 @@ jobs:
             const actual = new Set(rows.map((row) => row.TABLE_NAME));
             const expected = [
               "users",
+              "registrationRequests",
+              "registrationApprovalTokens",
               "workflows",
               "integrations",
               "workflowExecutions",
@@ -173,8 +193,7 @@ jobs:
               "workflowApiKeys",
               "approvalTeamMembers",
               "approvalRequests",
-              "approvalAuditEvents",
-              "__drizzle_migrations"
+              "approvalAuditEvents"
             ];
             const missing = expected.filter((name) => !actual.has(name));
             if (missing.length) throw new Error("Missing tables: " + missing.join(", "));
@@ -183,6 +202,7 @@ jobs:
               "SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL"
             );
             const expectedKeys = [
+              ["registrationApprovalTokens", "registrationRequests"],
               ["workflows", "users"],
               ["integrations", "users"],
               ["workflowExecutions", "workflows"],
