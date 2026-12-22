@@ -155,8 +155,7 @@ async function sendAdminRequest(req: Request, name: string, email: string, token
     const approve = `${base}/api/registration/decision?token=${encodeURIComponent(token)}&action=approve`;
     const reject = `${base}/api/registration/decision?token=${encodeURIComponent(token)}&action=reject`;
     return mailer.sendMail({
-      from: `Sanddesk OS <${SENDER}>`,
-      to: recipient,
+        to: recipient,
       subject: "Sanddesk OS — yêu cầu đăng ký cần phê duyệt",
       text: `Có yêu cầu đăng ký mới.\nTên: ${name}\nEmail: ${email}\n\nDuyệt: ${approve}\nTừ chối: ${reject}\n\nLiên kết hết hạn sau 48 giờ. Quyết định đầu tiên có hiệu lực.`,
       html: `<div style="font:14px Arial;color:#222"><h2>Yêu cầu đăng ký Sanddesk OS</h2><p><b>Tên:</b> ${escapeHtml(name)}</p><p><b>Email:</b> ${escapeHtml(email)}</p><p><a href="${approve}" style="display:inline-block;padding:12px 18px;background:#111;color:#fff;text-decoration:none">DUYỆT ĐĂNG KÝ</a> <a href="${reject}" style="display:inline-block;padding:12px 18px;border:1px solid #111;color:#111;text-decoration:none">TỪ CHỐI</a></p><p>Liên kết hết hạn sau 48 giờ. Quyết định đầu tiên có hiệu lực và vô hiệu hóa các liên kết còn lại.</p></div>`,
