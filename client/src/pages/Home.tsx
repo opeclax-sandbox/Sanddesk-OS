@@ -1,8 +1,11 @@
 import { ChangeEvent, Dispatch, FormEvent, KeyboardEvent, SetStateAction, useEffect, useRef, useState } from "react";
+import { useLocation } from "wouter";
 import { FitAddon } from "@xterm/addon-fit";
+import DesktopToolWindow from "@/components/DesktopToolWindow";
 import { Terminal as XTerm } from "@xterm/xterm";
 import {
   AppWindow,
+  Bot,
   ArrowLeft,
   Bell,
   Calculator,
@@ -149,6 +152,7 @@ const apps: DesktopApp[] = [
   { name: "Terminal", icon: TerminalIcon }, { name: "Files", icon: Folder }, { name: "Code", icon: Github }, { name: "Settings", icon: Settings },
   { name: "App Store", icon: AppWindow }, { name: "Calculator", icon: Calculator }, { name: "Docume...", icon: FileText }, { name: "Google", icon: Search },
   { name: "Firefox", icon: Search },
+  { name: "Agent Hub", icon: Bot },
   { name: "GIMP", icon: Pencil }, { name: "Image Vi...", icon: Search }, { name: "System ...", icon: HeartPulse }, { name: "Text Editor", icon: Pencil }, { name: "XEyes", icon: MoreHorizontal },
 ];
 
@@ -283,8 +287,7 @@ function TerminalWindow({ isMaximized, onMinimize, onToggleMaximize, onClose, en
 }
 
 function AppDialog({ app, onClose }: { app: DesktopApp; onClose: () => void }) {
-  const Icon = app.icon;
-  return <div className="dialog-backdrop" onClick={onClose}><section className="app-dialog" onClick={(event) => event.stopPropagation()}><button className="dialog-close" onClick={onClose} aria-label="Đóng"><X size={18} /></button><span className="dialog-icon"><Icon size={30} strokeWidth={1.9} /></span><p className="dialog-kicker">APPLICATION</p><h2>{app.name.replace("...", "")}</h2><p className="dialog-description">Đây là ứng dụng mô phỏng trong Sanddesk OS.</p><button className="dialog-action" onClick={onClose}>Mở desktop</button></section></div>;
+  return <DesktopToolWindow app={app.name} onClose={onClose} />;
 }
 
 function GoogleAssistantWindow({ onClose }: { onClose: () => void }) {
@@ -434,6 +437,7 @@ function FileExplorerWindow({ onClose, entries, setEntries }: { onClose: () => v
 }
 
 export default function Home() {
+  const [, navigate] = useLocation();
   const [selected, setSelected] = useState<DesktopApp | null>(null);
   const [entries, setEntries] = useState<ExplorerEntry[]>(initialEntries);
   const [isTerminalMinimized, setIsTerminalMinimized] = useState(false);
@@ -448,7 +452,7 @@ export default function Home() {
   useEffect(() => { if (!isTerminalOpen) setIsTerminalMaximized(false); }, [isTerminalOpen]);
   return <main className="desktop-shell">
     <section className="desktop-grid" aria-label="Danh sách ứng dụng">
-      {apps.map((app) => { const Icon = app.icon; return <button key={app.name} className="desktop-app" onClick={() => app.name === "Terminal" ? openTerminal() : app.name === "Files" ? openFiles() : app.name === "Google" ? openGoogle() : setSelected(app)} aria-label={`Mở ${app.name}`}><span className="desktop-icon"><Icon size={36} strokeWidth={1.9} /></span><span className="desktop-label">{app.name}</span></button>; })}
+      {apps.map((app) => { const Icon = app.icon; return <button key={app.name} className="desktop-app" onClick={() => app.name === "Agent Hub" ? navigate("/agents") : app.name === "Terminal" ? openTerminal() : app.name === "Files" ? openFiles() : app.name === "Google" ? openGoogle() : setSelected(app)} aria-label={`Mở ${app.name}`}><span className="desktop-icon"><Icon size={36} strokeWidth={1.9} /></span><span className="desktop-label">{app.name}</span></button>; })}
     </section>
     <nav className="bottom-bar" aria-label="Thanh điều hướng">
       <button className="apps-button"><span className="apps-mark"><i /><i /><i /><i /></span><span>Apps</span></button><span className="bar-divider" /><span className="bar-spacer" />
