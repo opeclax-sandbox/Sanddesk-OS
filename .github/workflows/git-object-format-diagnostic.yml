@@ -1,0 +1,28 @@
+name: Git Object Format Diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/unified-ecosystem-control-center
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/unified-ecosystem-control-center
+          fetch-depth: 0
+      - name: Report Git object format
+        shell: bash
+        run: |
+          echo "object_format=$(git rev-parse --show-object-format)"
+          echo "head=$(git rev-parse HEAD)"
+          echo "github_sha=$GITHUB_SHA"
+          echo "github_sha_length=${#GITHUB_SHA}"
+          git cat-file -t HEAD
