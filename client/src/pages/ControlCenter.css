@@ -117,3 +117,77 @@
 .cc-open-workspace{display:inline-flex;align-items:center;justify-content:space-between;gap:20px;min-width:220px;padding:13px 15px;border:1px solid #444;background:#111;color:#f4f4f5;text-decoration:none;font-size:12px}
 .cc-open-workspace:hover{border-color:#888;background:#171717}
 @media(max-width:640px){.cc-back-button{margin-bottom:18px}.cc-open-workspace{width:100%}}
+
+
+/* Independent repository registry: links open each project's own GitHub repository. */
+.cc-project-list{border:1px solid #292929;background:#0b0b0b}
+.cc-project-list article{min-height:64px;display:flex;align-items:center;gap:11px;padding:11px 12px;border-bottom:1px solid #222}
+.cc-project-list article:last-child{border-bottom:0}
+.cc-project-icon{width:30px;height:30px;flex:0 0 auto;display:grid;place-items:center;border:1px solid #333;background:#151515;color:#d5d5d5}
+.cc-project-list article>div{min-width:0;flex:1}
+.cc-project-list article strong,.cc-project-list article small{display:block;overflow-wrap:anywhere}
+.cc-project-list article strong{font-size:11px;font-weight:600;color:#eee}
+.cc-project-list article small{font-size:9px;line-height:1.5;color:#858585;margin-top:4px}
+.cc-project-state{flex:0 0 auto;border:1px solid #303030;padding:4px 6px;color:#999;font-size:8px;white-space:nowrap}
+.cc-project-list article>a{width:30px;height:30px;display:grid;place-items:center;flex:0 0 auto;border:1px solid #303030;color:#aaa}
+.cc-project-list article>a:hover{border-color:#777;color:#fff;background:#171717}
+@media(max-width:640px){.cc-project-list article{gap:8px;padding:10px}.cc-project-list article small{font-size:8px}.cc-project-state{font-size:7px;padding:4px}.cc-project-list article>a{width:28px;height:28px}}
+
+
+/* Read-only GitHub repository coordinator. */
+.cc-coordinator-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.cc-coordinator-head h2{font-size:18px;letter-spacing:-.025em;margin:5px 0 6px;font-weight:600}
+.cc-coordinator-head p{font-size:10px;line-height:1.6;color:#858585;margin:0;max-width:270px}
+.cc-refresh-button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 10px;border:1px solid #444;background:#111;color:#ddd;font-size:9px;white-space:nowrap;cursor:pointer}
+.cc-refresh-button:disabled{opacity:.55;cursor:wait}
+.cc-spin{animation:cc-spin .9s linear infinite}
+@keyframes cc-spin{to{transform:rotate(360deg)}}
+.cc-coordinator-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #292929;margin-bottom:12px}
+.cc-coordinator-summary article{padding:11px 10px;border-right:1px solid #292929;display:flex;flex-direction:column;gap:7px;min-width:0}
+.cc-coordinator-summary article:last-child{border-right:0}
+.cc-coordinator-summary span,.cc-coordinator-facts span{font-size:8px;letter-spacing:.09em;color:#777}
+.cc-coordinator-summary strong{font-size:18px;font-weight:600;color:#eee}
+.cc-scan-progress{height:2px;background:#242424;overflow:hidden}
+.cc-scan-progress span{display:block;height:100%;background:#d8ff82;transition:width .2s ease}
+.cc-coordinator-list{display:grid;gap:9px}
+.cc-coordinator-card{border:1px solid #2b2b2b;background:linear-gradient(145deg,#101010,#090909);padding:12px}
+.cc-coordinator-card-head{display:flex;align-items:center;gap:9px;min-width:0}
+.cc-coordinator-card-head>div{min-width:0;flex:1}
+.cc-coordinator-card-head strong,.cc-coordinator-card-head small{display:block;overflow-wrap:anywhere}
+.cc-coordinator-card-head strong{font-size:10px;font-weight:650;color:#eee}
+.cc-coordinator-card-head small{font-size:8px;color:#777;margin-top:4px}
+.cc-read-state{display:flex;align-items:center;gap:4px;flex:0 0 auto;border:1px solid #333;padding:4px 6px;font-size:8px;color:#888;white-space:nowrap}
+.cc-read-state.is-ok{color:#b5d991;border-color:#35422c}
+.cc-read-state.is-warning{color:#d5b27c;border-color:#51432d}
+.cc-coordinator-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px;border:1px solid #242424}
+.cc-coordinator-facts>div{min-width:0;padding:8px 7px;border-right:1px solid #242424;display:flex;flex-direction:column;gap:5px}
+.cc-coordinator-facts>div:last-child{border-right:0}
+.cc-coordinator-facts strong{font-size:9px;color:#ccc;overflow-wrap:anywhere;font-weight:550}
+.cc-coordinator-facts .cc-ci-success{color:#b5d991}.cc-coordinator-facts .cc-ci-failure{color:#e2a0a0}
+.cc-coordinator-commit{display:flex;align-items:flex-start;gap:7px;margin-top:10px;color:#888;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.cc-coordinator-commit>svg{flex:0 0 auto;margin-top:1px}
+.cc-coordinator-commit a{color:#bbb;text-decoration:none;overflow-wrap:anywhere}
+.cc-coordinator-commit a:hover{color:#fff}
+.cc-coordinator-commit code,.cc-detail-row code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#a9b5c2}
+.cc-coordinator-details{margin-top:10px;border-top:1px solid #252525}
+.cc-coordinator-details details{border-bottom:1px solid #252525}
+.cc-coordinator-details summary{display:flex;align-items:center;gap:7px;min-height:36px;list-style:none;color:#aaa;font-size:9px;cursor:pointer}
+.cc-coordinator-details summary::-webkit-details-marker{display:none}
+.cc-coordinator-details summary:after{content:"+";margin-left:auto;color:#777;font-size:13px}
+.cc-coordinator-details details[open] summary:after{content:"−"}
+.cc-detail-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 4px;border-top:1px solid #1f1f1f;color:#aaa;text-decoration:none;font-size:8px;line-height:1.45}
+.cc-detail-row:hover{color:#fff}
+.cc-detail-row span{min-width:0;overflow-wrap:anywhere}
+.cc-detail-row code{flex:0 0 auto;font-size:8px}
+.cc-coordinator-error{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;color:#c8a77d;font-size:8px;line-height:1.5;overflow-wrap:anywhere}
+.cc-coordinator-error svg{flex:0 0 auto;margin-top:1px}
+.cc-coordinator-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;color:#686868;font-size:8px}
+.cc-coordinator-foot a{display:flex;align-items:center;gap:5px;color:#999;text-decoration:none}
+.cc-coordinator-foot a:hover{color:#fff}
+@media(max-width:420px){.cc-coordinator-head{align-items:stretch;flex-direction:column}.cc-refresh-button{width:100%}.cc-coordinator-summary article{padding:9px 7px}.cc-coordinator-summary strong{font-size:16px}.cc-coordinator-facts>div{padding:7px 5px}.cc-coordinator-facts span{font-size:7px}.cc-coordinator-facts strong{font-size:8px}.cc-coordinator-card{padding:10px}}
+
+/* External service links in workspace detail panels. */
+.cc-detail-list a{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 14px;border:1px solid #292929;background:#0d0d0d;color:#cfcfcf;font-size:12px;text-decoration:none}
+.cc-detail-list a>span:nth-child(2){flex:1}
+.cc-detail-list a>svg{color:#858585}
+.cc-detail-list a:hover{border-color:#666;background:#151515;color:#fff}

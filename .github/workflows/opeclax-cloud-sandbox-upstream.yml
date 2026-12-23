@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       source_sha:
-        description: Exact zskbot/opeclax-sandbox PR #23 commit to verify
+        description: Exact zskbot/opeclax-sandbox PR #25 commit to verify
         required: true
         type: string
-        default: d5ef4e9d47da94e9883cd851e70266d06c0fbcc0517ca2d43361588077e4c641
+        default: e43bfad1b9807c3811f91b2f0c71f0ece6eaa5e871bb784d1f9890750d511b73
 
 permissions:
   contents: read
@@ -23,13 +23,13 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify upstream PR #23 source
+    name: Verify upstream PR #25 source
     runs-on: ubuntu-latest
     steps:
       - name: Validate exact source commit
         shell: bash
         env:
-          SOURCE_SHA: ${{ inputs.source_sha || 'd5ef4e9d47da94e9883cd851e70266d06c0fbcc0517ca2d43361588077e4c641' }}
+          SOURCE_SHA: ${{ inputs.source_sha || 'e43bfad1b9807c3811f91b2f0c71f0ece6eaa5e871bb784d1f9890750d511b73' }}
         run: |
           if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40,64}$ ]]; then
             echo "::error::source_sha must be a full Git commit SHA"
@@ -108,7 +108,7 @@ jobs:
       - name: Download verified artifact
         uses: actions/download-artifact@v4
         with:
-          name: opeclax-cloud-sandbox-preview-${{ inputs.source_sha || 'd5ef4e9d47da94e9883cd851e70266d06c0fbcc0517ca2d43361588077e4c641' }}
+          name: opeclax-cloud-sandbox-preview-${{ inputs.source_sha || 'e43bfad1b9807c3811f91b2f0c71f0ece6eaa5e871bb784d1f9890750d511b73' }}
           path: dist/public
 
       - name: Deploy Preview only
@@ -117,7 +117,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: f9b95733a2be8ca3c74ae17151cd4e30
-          command: pages deploy dist/public --project-name=opeclax-cloud-sandbox-preview --branch=feat/cloud-sandbox-preview
+          command: pages deploy dist/public --project-name=opeclax-cloud-sandbox-preview --branch=feat/agentic-mvp-preview
 
       - name: Skip deployment when token is not configured
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}

@@ -156,8 +156,8 @@ class SDKServer {
   }
 
   private getSessionSecret() {
-    const secret = ENV.cookieSecret;
-    if (!secret) throw new Error("APP_SESSION_SECRET is unavailable");
+    const secret = process.env.ADMIN_SESSION_SECRET || ENV.cookieSecret || "";
+    if (!secret) throw new Error("MANUS_JWT_SECRET is unavailable");
     return new TextEncoder().encode(secret);
   }
 
@@ -217,7 +217,7 @@ class SDKServer {
 
       if (
         !isNonEmptyString(openId) ||
-        (!isNonEmptyString(appId) || appId !== ENV.appId) ||
+        (!isNonEmptyString(appId) || (appId !== ENV.appId && !(openId === "sanddesk-admin" && appId === "sanddesk-admin"))) ||
         typeof name !== "string"
       ) {
         console.warn("[Auth] Session payload missing required fields");
@@ -283,6 +283,11 @@ class SDKServer {
 
     if (!session) {
       throw ForbiddenError("Invalid session cookie");
+    }
+
+    if (session.openId === "sanddesk-admin") {
+      const now = new Date();
+      return { id: -1, openId: session.openId, name: "Administrator", email: null, loginMethod: "admin-password", role: "admin", createdAt: now, updatedAt: now, lastSignedIn: now } as AuthenticatedUser;
     }
 
     if (session.openId.startsWith(CRON_OPEN_ID_PREFIX)) {
