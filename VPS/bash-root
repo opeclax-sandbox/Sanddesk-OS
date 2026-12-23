@@ -1,0 +1,5 @@
+nano deploy_sandbox.sh
+# Dán toàn bộ code ở trên vào, bấm Ctrl+O -> Enter để lưu, Ctrl+X để thoát
+
+chmod +x deploy_sandbox.sh
+./deploy_sandbox.sh
