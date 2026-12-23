@@ -1,0 +1,8 @@
+{
+  "name": "Opeclax Sandbox",
+  "product": "Sanddesk OS",
+  "publisher": "zskbot",
+  "logo": "/branding/opeclax-sandbox.svg",
+  "logoSource": "repository-owned",
+  "theme": { "background": "#050505", "foreground": "#f5f5f5", "accent": "#b6ff6b" }
+}

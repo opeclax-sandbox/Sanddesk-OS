@@ -73,16 +73,15 @@ describe("current platform integration", () => {
     expect(getSessionCookieOptions({ protocol: "http", headers: {} } as never)).toMatchObject({ secure: true, httpOnly: true, sameSite: "none" });
   });
   it("binds signed app sessions to this project and accepts an empty display name", async () => {
-    vi.stubEnv("MANUS_PROJECT_ID", "project-test");
-    vi.stubEnv("MANUS_JWT_SECRET", "unit-test-signing-key-never-deployed");
-    const token = await sdk.signSession({ openId: "user-test", appId: "project-test", name: "" });
+    vi.stubEnv("APP_SESSION_SECRET", "unit-test-signing-key-never-deployed");
+    const token = await sdk.signSession({ openId: "user-test", appId: "sanddesk-os", name: "" });
     expect(await sdk.verifySession(token)).toMatchObject({ openId: "user-test" });
-    vi.stubEnv("MANUS_PROJECT_ID", "different-project");
-    expect(await sdk.verifySession(token)).toBeNull();
+    const wrongProjectToken = await sdk.signSession({ openId: "user-test", appId: "different-project", name: "" });
+    expect(await sdk.verifySession(wrongProjectToken)).toBeNull();
   });
   it("issues app sessions that pass a login max-age check", async () => {
-    vi.stubEnv("MANUS_JWT_SECRET", "unit-test-signing-key-never-deployed");
-    const token = await sdk.signSession({ openId: "user-test", appId: "project-test", name: "" });
+    vi.stubEnv("APP_SESSION_SECRET", "unit-test-signing-key-never-deployed");
+    const token = await sdk.signSession({ openId: "user-test", appId: "sanddesk-os", name: "" });
     // jose's maxTokenAge rejects tokens without an issued-at time.
     const secret = new TextEncoder().encode("unit-test-signing-key-never-deployed");
     await expect(jwtVerify(token, secret, { maxTokenAge: "7d" })).resolves.toBeDefined();
