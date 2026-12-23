@@ -4,7 +4,7 @@ import { sdk } from "./sdk";
 
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
-  res: CreateExpressContextOptions["res"];
+  res: CreateExpressContextOptions["res"] & { clearCookie: (name: string, options?: any) => void };
   user: User | null;
 };
 
@@ -22,7 +22,7 @@ export async function createContext(
 
   return {
     req: opts.req,
-    res: opts.res,
+    res: opts.res as TrpcContext["res"],
     user,
   };
 }
