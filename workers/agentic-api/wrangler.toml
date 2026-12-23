@@ -1,0 +1,13 @@
+name = "opeclax-agentic-preview-api"
+main = "src/index.js"
+compatibility_date = "2026-12-08"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "opeclax-agentic-preview"
+database_id = "006a03cb-426d-462c-919b-553d3ec5c632"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true

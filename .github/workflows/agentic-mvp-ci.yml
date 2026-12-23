@@ -1,0 +1,41 @@
+name: Agentic MVP CI
+
+on:
+  push:
+    branches:
+      - feat/agentic-mvp-preview
+      - feat/agentic-d1-preview
+  pull_request:
+    branches:
+      - feat/agentic-platform-integration-preview
+      - feat/agentic-mvp-preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agentic-mvp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm run check
+      - name: Unit tests
+        run: pnpm run test
+      - name: Build static app
+        run: pnpm run build:static
+      - name: Verify Pages export
+        run: pnpm run pages:check

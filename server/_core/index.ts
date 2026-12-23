@@ -8,22 +8,7 @@ import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { sdk } from "./sdk";
-import { getSessionCookieOptions } from "./cookies";
-import { COOKIE_NAME } from "@shared/const";
-import { registerRegistrationRoutes } from "../registration";
-
-const ADMIN_SESSION_OPEN_ID = "sanddesk-admin";
-const ADMIN_SESSION_MS = 8 * 60 * 60 * 1000;
-const attempts = new Map<string, { count: number; resetAt: number }>();
-
-function passwordMatches(password: string, encoded: string): boolean {
-  const [saltHex, hashHex] = encoded.split(":");
-  if (!/^[a-f0-9]{32}$/i.test(saltHex ?? "") || !/^[a-f0-9]{128}$/i.test(hashHex ?? "")) return false;
-  const expected = Buffer.from(hashHex, "hex");
-  const actual = scryptSync(password, Buffer.from(saltHex, "hex"), 64);
-  return expected.length === actual.length && timingSafeEqual(actual, expected);
-}
+import { registerAgenticRoutes } from "./agentic";
 
 async function startServer() {
   const app = express();
@@ -67,10 +52,22 @@ async function startServer() {
     }
   });
   registerOAuthRoutes(app);
-  registerRegistrationRoutes(app);
-  app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
-  if (process.env.NODE_ENV === "development") await setupVite(app, server);
-  else serveStatic(app);
+  registerAgenticRoutes(app);
+  // tRPC API
+  app.use(
+    "/api/trpc",
+    createExpressMiddleware({
+      router: appRouter,
+      createContext,
+    })
+  );
+  // development mode uses Vite, production mode uses static files
+  if (process.env.NODE_ENV === "development") {
+    await setupVite(app, server);
+  } else {
+    serveStatic(app);
+  }
+
   const port = Number(process.env.PORT || "3000");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
   server.on("error", error => { console.error("Server failed:", error.message); process.exit(1); });
