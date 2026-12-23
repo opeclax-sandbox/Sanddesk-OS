@@ -1,0 +1,3 @@
+import { proxyRegistrationRequest } from "../../shared/registration-proxy";
+interface Env { SANDDESK_BACKEND_URL?: string }
+export const onRequestGet: PagesFunction<Env> = ({ request, env }) => proxyRegistrationRequest(request, env);

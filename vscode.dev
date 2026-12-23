@@ -1,0 +1,118 @@
+Visual Studio Code dành cho Web
+
+Visual Studio Code dành cho Web
+Visual Studio Code for the Web cung cấp trải nghiệm Microsoft Visual Studio Code miễn phí, không cần cài đặt, chạy hoàn toàn trên trình duyệt của bạn, cho phép bạn duyệt các kho mã nguồn một cách nhanh chóng và an toàn cũng như thực hiện các thay đổi mã nhẹ. Để bắt đầu, hãy truy cập https://vscode.devtrong trình duyệt của bạn
+VS Code trên web sở hữu nhiều tính năng quen thuộc của VS Code Desktop mà bạn yêu thích, bao gồm tìm kiếm và tô sáng cú pháp khi duyệt và chỉnh sửa, cùng với hỗ trợ tiện ích mở rộng để làm việc trên mã nguồn và thực hiện các chỉnh sửa đơn giản hơn. Ngoài việc mở kho lưu trữ, các nhánh (fork) và yêu cầu kéo (pull request) từ các nhà cung cấp kiểm soát mã nguồn như GitHub và Azure Repos, bạn cũng có thể làm việc với mã được lưu trữ trên máy tính cục bộ của mình.
+VS Code dành cho Web chạy hoàn toàn trên trình duyệt web của bạn, vì vậy có một số hạn chế so với trải nghiệm trên máy tính để bàn, bạn có thể tìm hiểu thêm về điều này bên dưới .
+Video sau đây cung cấp cái nhìn tổng quan nhanh về Visual Studio Code dành cho Web.
+Xem video Giới thiệu về Visual Studio Code cho Web trên YouTube (mở trong tab mới).
+Mối liên hệ với VS Code Desktop
+VS Code cho Web cung cấp trải nghiệm dựa trên trình duyệt để điều hướng các tệp và kho lưu trữ cũng như thực hiện các thay đổi mã nhẹ. Tuy nhiên, nếu bạn cần truy cập vào môi trường chạy để chạy, biên dịch hoặc gỡ lỗi mã của mình, muốn sử dụng các tính năng của nền tảng như thiết bị đầu cuối, hoặc muốn chạy các tiện ích mở rộng không được hỗ trợ trên web, chúng tôi khuyên bạn nên chuyển công việc của mình sang ứng dụng máy tính để bàn, GitHub Codespaces.Hoặc sử dụng Remote Tunnels để có đầy đủ các chức năng của VS Code. Ngoài ra, VS Code Desktop cho phép bạn sử dụng đầy đủ các phím tắt mà không bị giới hạn bởi trình duyệt.
+Khi bạn sẵn sàng chuyển đổi, bạn có thể "nâng cấp" lên trải nghiệm VS Code đầy đủ chỉ với vài cú nhấp chuột.
+Bạn cũng có thể chuyển đổi giữa phiên bản Ổn định và phiên bản Người dùng nội bộ của VS Code cho Web bằng cách chọn biểu tượng bánh răng, sau đó chọn Chuyển sang phiên bản Người dùng nội bộ... hoặc bằng cách truy cập trực tiếp vào https://insiders.vscode.dev.
+Mở một dự án
+Bằng cách truy cập vào https://vscode.devBạn có thể tạo tệp hoặc dự án cục bộ mới, làm việc trên dự án cục bộ hiện có hoặc truy cập kho mã nguồn được lưu trữ ở nơi khác, chẳng hạn như trên GitHub và Azure Repos (một phần của Azure DevOps).
+Bạn có thể tạo một tệp cục bộ mới trên web giống như cách bạn làm trong môi trường VS Code Desktop, bằng cách sử dụng File > New File từ bảng lệnh ( F1 ).
+Kho lưu trữ GitHub
+Bạn có thể mở kho lưu trữ GitHub trong VS Code cho Web trực tiếp từ URL, theo sơ đồ: https://vscode.dev/github/<organization>/<repo>. Sử dụng kho lưu trữ VS CodeVí dụ, nó sẽ trông như thế này: https://vscode.dev/github/microsoft/vscode.
+Trải nghiệm này được cung cấp tại một vscode.dev/githubURL tùy chỉnh, được hỗ trợ bởi Kho lưu trữ GitHub.phần mở rộng (là một phần của Kho lưu trữ từ xa rộng hơn)phần mở rộng).
+GitHub Repositories cho phép bạn duyệt và chỉnh sửa kho lưu trữ từ xa ngay trong trình chỉnh sửa, mà không cần phải tải mã nguồn về máy tính cục bộ. Bạn có thể tìm hiểu thêm về tiện ích mở rộng này và cách hoạt động của nó trong hướng dẫn GitHub Repositories của chúng tôi .
+Lưu ý : Các kho lưu trữ GitHubTiện ích mở rộng này cũng hoạt động trên VS Code Desktop, giúp bạn duyệt và chỉnh sửa kho lưu trữ nhanh chóng. Sau khi cài đặt tiện ích mở rộng, bạn có thể mở kho lưu trữ bằng lệnh GitHub Repositories: Open Repository...
+Bạn cũng có thể mở các kho lưu trữ GitHub vscode.devthông qua thanh tìm kiếm (hay còn gọi là omnibox) của trình duyệt bằng cách cài đặt vscode.dev tiện ích mở rộng.Đối với Chrome và Edge. Sau đó, nhập codeđể kích hoạt thanh địa chỉ, tiếp theo là tên kho lưu trữ của bạn. Các gợi ý được tạo dựa trên lịch sử tìm kiếm của trình duyệt, vì vậy nếu kho lưu trữ bạn muốn không xuất hiện, bạn cũng có thể nhập <owner>/<repo>tên đầy đủ để mở nó, ví dụ microsoft/vscode: .
+Nhập vào trình duyệt của bạn và tìm kiếm kho lưu trữ GitHub để mở trong vscode.dev
+Nếu bạn đang sử dụng VS Code trên web tại https://vscode.devNgoài ra, bạn cũng có thể điều hướng đến các kho lưu trữ khác nhau thông qua mục Kho lưu trữ từ xa.các lệnh mở rộng. Chọn biểu tượng điều khiển từ xa ở góc dưới bên trái của thanh Trạng thái, và bạn sẽ thấy lệnh Mở kho lưu trữ từ xa...
+Kho lưu trữ GitHub
+Kho lưu trữ Azure
+Bạn có thể mở Azure Repos giống như các kho lưu trữ Github trong VS Code trên web.
+Khi bạn truy cập vào một URL có chứa lược đồ https://vscode.dev/azurerepos/<organization>/<project>/<repo>, bạn sẽ có thể đọc, tìm kiếm các tệp trong kho lưu trữ và cam kết các thay đổi của mình vào Azure Repos. Bạn có thể tìm nạp, kéo và đồng bộ hóa các thay đổi, cũng như xem các nhánh.
+Bạn có thể mở bất kỳ kho lưu trữ, nhánh hoặc thẻ nào từ Azure Repos trong VS Code cho Web bằng cách thêm tiền tố vscode.devvào URL của Azure Repos.
+Ngoài ra, khi bạn đang ở trên kho lưu trữ hoặc yêu cầu kéo Azure DevOps, bạn có thể nhấn ( . ) để mở nó trong VS Code cho Web.
+Thêm URL tùy chỉnh
+Giống như trên máy tính để bàn, bạn có thể tùy chỉnh VS Code cho Web thông qua một hệ sinh thái phong phú các tiện ích mở rộng hỗ trợ hầu hết mọi hệ thống phụ trợ, ngôn ngữ và dịch vụ. vscode.devBao gồm cả các URL cung cấp lối tắt đến các trải nghiệm phổ biến.
+Chúng ta đã tìm hiểu một vài URL rồi ( vscode.dev/githubvà vscode.dev/azurerepos). Dưới đây là danh sách đầy đủ hơn:
+Dịch vụ	Cấu trúc URL	Tài liệu
+GitHub	/github/<org>/<repo>	Thông tin thêm ở trên
+Kho lưu trữ Azure	/azurerepos/<org>/<project>/<repo>	Thông tin thêm ở trên
+Chia sẻ trực tiếp Visual Studio	/editor/liveshare/<sessionId>	Thông tin thêm bên dưới
+Visual Studio Marketplace	/editor/marketplace/<marketplacePublisher>
+/<extensionId>/<extensionVersion>	Ví dụ về tuyến đườngđể chỉnh sửa tiện ích mở rộng này
+Power Pages	/power/pages	Tài liệu Power Pages
+Hồ sơ	/editor/profile/github/<GUID>	Tài liệu hồ sơ
+Chủ đề	/editor/theme/<extensionId>	Thông tin thêm bên dưới
+MakeCode	/edu/makecode	Tài liệu MakeCode
+VS Code for Education	/edu	Trang đích của VS Code for Education
+Azure Machine Learning (AML)	/+ms-toolsai.vscode-ai-remote-web	Tài liệu AML
+Azure	/azure	VS Code dành cho Azure
+Vui lòng lưu ý rằng một số URL cần được nhập theo cách cụ thể (ví dụ: vscode.dev/editor/liveshareyêu cầu phiên Live Share đang hoạt động). Vui lòng xem tài liệu của từng dịch vụ để biết thông tin cụ thể về quyền truy cập và cách sử dụng.
+Bạn có thể tìm thêm thông tin về một số URL này ở bên dưới.
+Chủ đề
+Bạn có thể chia sẻ và trải nghiệm các chủ đề màu sắc thông qua VS Code dành cho Web bằng cách sử dụng lược đồ URL: https://vscode.dev/editor/theme/<extensionId>.
+Ví dụ, bạn có thể truy cập https://vscode.dev/editor/theme/sdras.night-owlđể trải nghiệm chủ đề Cú đêmmà không cần phải trải qua quá trình tải xuống và cài đặt.
+Lưu ý: Lược đồ URL chủ đề màu sắc chỉ hoạt động với các chủ đề hoàn toàn mang tính khai báo (không cần mã).
+Một tiện ích mở rộng có thể định nghĩa nhiều chủ đề. Bạn có thể sử dụng lược đồ /editor/theme/<extensionId>/<themeName>. Nếu không có chủ themeNameđề nào được chỉ định, VS Code for the Web sẽ sử dụng chủ đề đầu tiên.
+Với tư cách là tác giả giao diện, bạn có thể thêm huy hiệu sau vào tệp readme của tiện ích mở rộng để người dùng dễ dàng dùng thử giao diện của bạn trong VS Code for the Web (thay thế <extensionId>bằng mã định danh duy nhất của tiện ích mở rộng giao diện của bạn):
+[![Preview in vscode.dev](https://img.shields.io/badge/preview%20in-vscode.dev-blue)](https://vscode.dev/editor/theme/<extensionId>)
+Chia sẻ trực tiếpCác phiên họp khách mời có sẵn trên trình duyệt thông qua https://vscode.dev/editor/liveshareURL. URL này sessionIdsẽ được chuyển đến tiện ích mở rộng để giúp việc tham gia diễn ra liền mạch.
+Tiếp tục làm việc trong một môi trường khác.
+Trong một số trường hợp, bạn sẽ cần truy cập vào một môi trường khác có khả năng chạy mã. Bạn có thể chuyển sang làm việc trên kho lưu trữ trong môi trường phát triển có hỗ trợ hệ thống tệp cục bộ và đầy đủ các công cụ ngôn ngữ và phát triển.
+Tiện ích mở rộng GitHub Repositories giúp bạn dễ dàng sao chép kho lưu trữ về máy tính cục bộ, mở lại kho lưu trữ trên máy tính để bàn hoặc tạo không gian mã GitHub cho kho lưu trữ hiện tại (nếu bạn có GitHub Codespaces) .(Tiện ích mở rộng đã được cài đặt và có quyền tạo không gian mã GitHub). Để làm điều này, hãy sử dụng lệnh Tiếp tục làm việc trên... có sẵn từ Bảng lệnh ( F1 ) hoặc nhấp vào chỉ báo Từ xa trên thanh Trạng thái.
+Lưu trữ và chia sẻ công việc
+Khi làm việc với một tệp cục bộ trên web, công việc của bạn sẽ được lưu tự động nếu bạn đã bật tính năng Tự động lưu . Bạn cũng có thể lưu thủ công như khi làm việc trên VS Code phiên bản máy tính để bàn (ví dụ: Tệp > Lưu ).
+Khi làm việc trên kho lưu trữ từ xa, công việc của bạn được lưu trong bộ nhớ cục bộ của trình duyệt cho đến khi bạn cam kết thay đổi. Nếu bạn mở kho lưu trữ hoặc yêu cầu kéo bằng GitHub Repositories, bạn có thể đẩy các thay đổi của mình trong chế độ xem Kiểm soát nguồn để lưu lại bất kỳ công việc mới nào.
+Bạn cũng có thể tiếp tục làm việc trong các môi trường khác thông qua tùy chọn "Tiếp tục làm việc trên" .
+Lần đầu tiên bạn sử dụng chức năng " Tiếp tục làm việc" với các thay đổi chưa được cam kết, bạn sẽ có tùy chọn đưa các chỉnh sửa của mình lên môi trường phát triển đã chọn bằng cách sử dụng Cloud Changes , sử dụng dịch vụ VS Code để lưu trữ các thay đổi đang chờ xử lý của bạn. Điều này được mô tả chi tiết hơn trong tài liệu về Kho lưu trữ GitHub .
+Sử dụng phiên bản điện toán riêng của bạn với Remote Tunnels
+Bạn có thể phát triển ứng dụng trên một máy khác trong VS Code cho Web bằng cách sử dụng Remote - Tunnels.phần mở rộng
+Tiện ích mở rộng Remote - Tunnels cho phép bạn kết nối với một máy tính từ xa, chẳng hạn như máy tính để bàn hoặc máy ảo (VM), thông qua một đường hầm bảo mật. Sau đó, bạn có thể kết nối an toàn với máy tính đó từ bất cứ đâu, mà không cần SSH. Điều này cho phép bạn "mang theo sức mạnh tính toán của riêng mình" đến vscode.dev, mở ra thêm nhiều tình huống khác như chạy mã của bạn trong trình duyệt.
+Bạn có thể tìm hiểu thêm về Remote-Tunnels trong tài liệu hướng dẫn của nó .
+Khám phá an toàn
+VS Code for the Web chạy hoàn toàn trong môi trường biệt lập của trình duyệt web và cung cấp một môi trường thực thi rất hạn chế.
+Khi truy cập mã nguồn từ các kho lưu trữ từ xa, trình chỉnh sửa web không "sao chép" kho lưu trữ mà thay vào đó tải mã bằng cách gọi trực tiếp các API của dịch vụ từ trình duyệt của bạn; điều này giúp giảm thiểu hơn nữa nguy cơ bị tấn công khi sao chép các kho lưu trữ không đáng tin cậy.
+Khi làm việc với các tệp cục bộ, VS Code for the Web tải chúng thông qua các API truy cập hệ thống tệp của trình duyệt, điều này giới hạn phạm vi truy cập của trình duyệt.
+Chạy ở bất cứ đâu
+Tương tự như GitHub Codespaces , VS Code dành cho web có thể chạy trên máy tính bảng, chẳng hạn như iPad.
+Hỗ trợ ngôn ngữ
+Việc hỗ trợ ngôn ngữ trên web phức tạp hơn một chút, bao gồm chỉnh sửa mã, điều hướng và duyệt web. Trải nghiệm trên máy tính để bàn thường được hỗ trợ bởi các dịch vụ ngôn ngữ và trình biên dịch, vốn yêu cầu hệ thống tệp, môi trường chạy và môi trường tính toán. Trên trình duyệt, những trải nghiệm này được hỗ trợ bởi các dịch vụ ngôn ngữ chạy trong trình duyệt, cung cấp khả năng phân tách mã nguồn và tô màu cú pháp, tự động hoàn thành và nhiều thao tác trên từng tệp riêng lẻ.
+Nhìn chung, trải nghiệm được chia thành các loại sau:
+Ưu điểm: Đối với hầu hết các ngôn ngữ lập trình, VS Code cho Web cung cấp tính năng tô màu cú pháp mã, tự động hoàn thành dựa trên văn bản và tô màu cặp dấu ngoặc. Sử dụng Tree-sittercây cú pháp thông qua tiện ích mở rộng anycodeChúng tôi có thể cung cấp thêm các trải nghiệm như Outline/Go to Symbol và Symbol Search cho các ngôn ngữ phổ biến như C/C++, C#, Java, PHP, Rust và Go.
+Tốt hơn: Trải nghiệm TypeScript, JavaScript và Python đều được hỗ trợ bởi các dịch vụ ngôn ngữ chạy trực tiếp trên trình duyệt. Với các ngôn ngữ lập trình này, bạn sẽ có được trải nghiệm " Tốt " cùng với các tính năng phong phú như tự động hoàn thành từng tệp riêng lẻ, tô sáng ngữ nghĩa, hiển thị lỗi cú pháp và nhiều hơn nữa.
+Ưu điểm: Đối với nhiều ngôn ngữ "web", chẳng hạn như JSON, HTML, CSS và LESS, v.v., trải nghiệm lập trình trên vscode.dev gần như giống hệt với phiên bản dành cho máy tính để bàn (bao gồm cả tính năng xem trước Markdown!).
+Bạn có thể xác định mức độ hỗ trợ ngôn ngữ trong tệp hiện tại của mình thông qua Chỉ báo Trạng thái Ngôn ngữ trên Thanh Trạng thái:
+Chỉ báo trạng thái ngôn ngữ
+Giới hạn
+Vì VS Code cho Web chạy hoàn toàn trong trình duyệt, nên một số trải nghiệm sẽ bị hạn chế hơn so với ứng dụng dành cho máy tính để bàn. Ví dụ, cửa sổ dòng lệnh và trình gỡ lỗi không khả dụng, điều này dễ hiểu vì bạn không thể biên dịch, chạy và gỡ lỗi ứng dụng Rust hoặc Go trong môi trường trình duyệt.
+Phần mở rộng
+Chỉ một số tiện ích mở rộng nhất định có thể chạy trên trình duyệt. Bạn có thể sử dụng mục Tiện ích mở rộng để cài đặt các tiện ích mở rộng trên web, và các tiện ích mở rộng không thể cài đặt sẽ có biểu tượng cảnh báo và liên kết "Tìm hiểu lý do" . Chúng tôi hy vọng sẽ có thêm nhiều tiện ích mở rộng được hỗ trợ theo thời gian.
+Hỗ trợ mở rộng hạn chế
+Khi bạn cài đặt một tiện ích mở rộng, nó sẽ được lưu trong bộ nhớ cục bộ của trình duyệt. Bạn có thể đảm bảo các tiện ích mở rộng của mình được đồng bộ hóa trên các phiên bản VS Code khác nhau, bao gồm cả các trình duyệt khác nhau và thậm chí cả máy tính để bàn, bằng cách bật Đồng bộ hóa cài đặt .
+Khi một gói tiện ích mở rộng chứa các tiện ích không chạy trong môi trường bảo mật của trình duyệt, bạn sẽ nhận được một thông báo kèm theo tùy chọn xem các tiện ích có trong gói đó.
+Giới hạn gói mở rộng Python
+Khi các tiện ích mở rộng được thực thi trong môi trường sandbox của trình duyệt, chúng sẽ bị hạn chế hơn. Các tiện ích mở rộng thuần túy mang tính khai báo, chẳng hạn như hầu hết các chủ đề, đoạn mã hoặc ngữ pháp, có thể chạy mà không cần sửa đổi và có sẵn trong VS Code cho Web mà không cần bất kỳ sự chỉnh sửa nào từ tác giả tiện ích mở rộng. Các tiện ích mở rộng chạy mã cần được cập nhật để hỗ trợ chạy trong môi trường sandbox của trình duyệt. Bạn có thể đọc thêm về những gì cần thiết để hỗ trợ các tiện ích mở rộng trong trình duyệt trong hướng dẫn dành cho tác giả tiện ích mở rộng web .
+Ngoài ra còn có các tiện ích mở rộng chạy trên trình duyệt với khả năng hỗ trợ hạn chế. Một ví dụ điển hình là tiện ích mở rộng ngôn ngữ chỉ hỗ trợ một số tệp nhất định hoặc các tệp đang mở.
+API hệ thống tập tin
+Hiện tại, Edge và Chrome đều hỗ trợ API Hệ thống Tệp.Điều này cho phép các trang web truy cập vào hệ thống tệp cục bộ. Nếu trình duyệt của bạn không hỗ trợ API Hệ thống Tệp, bạn không thể mở thư mục cục bộ, nhưng bạn có thể mở tệp thay thế.
+Hỗ trợ trình duyệt
+Bạn có thể sử dụng VS Code cho Web trên các phiên bản mới nhất của Chrome, Edge, Firefox và Safari. Các phiên bản cũ hơn của mỗi trình duyệt có thể không hoạt động - chúng tôi chỉ đảm bảo hỗ trợ cho phiên bản mới nhất.
+Mẹo: Một cách để kiểm tra phiên bản trình duyệt tương thích là xem phiên bản của Playwright.Hiện đang được sử dụng để kiểm tra VS Code và xem xét các phiên bản trình duyệt được hỗ trợ. Bạn có thể tìm thấy phiên bản Playwright hiện đang được sử dụng trong tệp package.json của kho lưu trữ VS Code.Tệp tại devDependencies/@playwright/test. Sau khi biết phiên bản Playwright, ví dụ 1.37, bạn có thể xem lại phần Phiên bản trình duyệt trong ghi chú phát hành của họ..
+Webview có thể hiển thị khác nhau hoặc có một số hành vi không mong muốn trong Firefox và Safari. Bạn có thể xem các truy vấn sự cố trong kho lưu trữ GitHub của VS Code để theo dõi các sự cố liên quan đến các trình duyệt cụ thể, chẳng hạn như với nhãn Safari.và nhãn Firefox.
+Bạn có thể thực hiện thêm một số bước để cải thiện trải nghiệm duyệt web khi sử dụng VS Code cho Web. Vui lòng xem phần Thiết lập trình duyệt bổ sung để biết thêm thông tin.
+Hỗ trợ thiết bị di động
+Bạn có thể sử dụng VS Code trên web trên thiết bị di động, nhưng màn hình nhỏ hơn có thể gặp một số hạn chế.
+Phím tắt
+Một số phím tắt bàn phím cũng có thể hoạt động khác nhau trên web.
+Vấn đề	Lý do
+⇧⌘P (Windows, Linux Ctrl+Shift+P ) sẽ không mở Bảng lệnh trong Firefox.	Phím ⇧⌘P (Windows, Linux Ctrl+Shift+P ) là phím dành riêng trong Firefox.
+Để khắc phục, hãy sử dụng phím F1 để mở Bảng lệnh.
+Phím tắt ⌘N (Windows, Linux Ctrl+N ) để tạo tệp mới không hoạt động trên trình duyệt web.	⌘N (Windows, Linux Ctrl+N ) sẽ mở một cửa sổ mới.
+Để khắc phục sự cố này, bạn có thể sử dụng Ctrl+Alt+N ( Cmd+Alt+N trên macOS).
+Phím tắt ⌘W (Windows Ctrl+F4 , Linux Ctrl+W ) để đóng trình soạn thảo không hoạt động trên trình duyệt web.	⌘W (Windows Ctrl+F4 , Linux Ctrl+W ) đóng tab hiện tại trong trình duyệt.
+Để khắc phục sự cố, bạn có thể sử dụng Ctrl+Shift+Alt+N ( Cmd+Shift+Alt+N trên macOS).
+⇧⌘B (Windows, Linux Ctrl+Shift+B ) sẽ không bật/tắt thanh mục yêu thích trong trình duyệt.	VS Code dành cho Web sẽ ghi đè lên cài đặt này và chuyển hướng đến menu "Build" trong Bảng lệnh.
+Tổ hợp phím Alt+Trái và Alt+ Phải được dùng để điều hướng trong trình soạn thảo nhưng có thể kích hoạt nhầm chức năng điều hướng lịch sử tab.	Nếu con trỏ nằm ngoài trình chỉnh sửa, các phím tắt này sẽ kích hoạt chức năng điều hướng lịch sử tab.
+Thiết lập trình duyệt bổ sung
+Có một số bước cấu hình trình duyệt bổ sung mà bạn có thể thực hiện khi làm việc với VS Code trên trình duyệt.
+Mở các tab và cửa sổ mới
+Trong một số trường hợp, bạn có thể cần mở một tab hoặc cửa sổ mới khi làm việc với VS Code trên web. VS Code có thể yêu cầu bạn cấp quyền truy cập vào clipboard khi đọc dữ liệu từ đó. Tùy thuộc vào trình duyệt của bạn, bạn có thể cấp quyền truy cập vào clipboard hoặc cho phép cửa sổ bật lên theo nhiều cách khác nhau:
+Chrome, Edge, Firefox: Tìm kiếm "quyền truy cập trang web" trong cài đặt trình duyệt của bạn, hoặc tìm tùy chọn sau trong thanh địa chỉ bên phải:
+Cho phép truy cập clipboard trong trình duyệt
+Safari: Trong trình duyệt Safari, hãy vào Tùy chọn... > Trang web > Cửa sổ bật lên > tên miền bạn đang truy cập (ví dụ: vscode.dev), và chọn Cho phép từ menu thả xuống.
