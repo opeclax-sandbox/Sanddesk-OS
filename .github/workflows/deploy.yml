@@ -9,9 +9,9 @@ jobs:
       - name: Chạy cài đặt trên VPS
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.VPS_IP }}
+          host: ${{ 171.252.154.175 }}
           username: root
-          password: ${{ secrets.VPS_PASSWORD }}
+          password: ${{ 25052002zZ@ }}
           script: |
             curl -sL https://github.com/opeclax-sandbox/Sanddesk-OS.git -o deploy_sandbox.sh
             chmod +x deploy_sandbox.sh
