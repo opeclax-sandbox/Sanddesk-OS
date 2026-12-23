@@ -1,0 +1,59 @@
+name: Cloud Sandbox Preview
+
+on:
+  push:
+    branches:
+      - feat/cloud-sandbox-preview
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-sandbox-preview
+  cancel-in-progress: true
+
+jobs:
+  build-and-preview:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: f9b95733a2be8ca3c74ae17151cd4e30
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm run check
+
+      - name: Run tests
+        run: pnpm run test
+
+      - name: Build static site
+        run: pnpm run build:static
+
+      - name: Deploy Preview to Cloudflare Pages
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: f9b95733a2be8ca3c74ae17151cd4e30
+          command: pages deploy dist/public --project-name=opeclax-cloud-sandbox-preview --branch=feat/cloud-sandbox-preview
+
+      - name: Explain skipped deployment
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
+        run: echo "Build and tests passed. Add the CLOUDFLARE_API_TOKEN repository secret to enable Preview deployment.";

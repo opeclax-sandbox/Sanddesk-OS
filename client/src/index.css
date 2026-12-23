@@ -39,3 +39,25 @@ button:not(:disabled) { cursor: pointer; }
 @keyframes google-in { from { opacity: 0; transform: translate(-50%, 12px) scale(.985); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } } @keyframes google-pulse { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (max-width: 600px) { .google-window { top: 12px; width: calc(100vw - 24px); height: calc(100dvh - 86px); min-height: 380px; border-radius: 15px; }.google-header { min-height: 54px; padding: 0 13px; }.google-logo { width: 29px; height: 29px; border-radius: 9px; }.google-heading strong { font-size: 13px; }.google-heading small { font-size: 9px; }.mock-badge { padding: 4px 6px; font-size: 8px; }.google-content { padding: 20px 14px 17px; }.google-welcome { gap: 10px; margin-bottom: 17px; }.assistant-orb { width: 38px; height: 38px; border-radius: 12px; }.google-welcome h2 { font-size: 22px; }.google-welcome p:last-child { font-size: 11px; }.google-search-form { height: 45px; padding-left: 11px; }.google-search-button { padding: 0 9px; font-size: 10px; }.google-chips { margin-bottom: 17px; }.google-chips button { font-size: 9px; }.assistant-answer { padding: 13px; }.assistant-answer > p { font-size: 12px; }.google-result { padding: 12px 13px; }.google-result h3 { font-size: 13px; }.google-footer { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 9px; } }
 @media (max-width: 380px) { .google-window { width: calc(100vw - 14px); top: 7px; height: calc(100dvh - 72px); }.google-content { padding-right: 10px; padding-left: 10px; }.google-search-form { gap: 5px; }.google-mic { display: none; }.google-search-button { padding: 0 7px; }.google-welcome p:last-child { display: none; }.google-chips { gap: 5px; }.google-chips button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+
+/* OPECLAX square-button system: consistent sharp corners across desktop and mobile. */
+button,
+[role="button"],
+[data-slot="button"] {
+  border-radius: 0 !important;
+}
+
+/* Keep the desktop launcher and MVP controls consistently square. */
+button, [role="button"], [data-slot="button"], .desktop-icon { border-radius: 0 !important; }
+/* Square app-launcher controls and icon tiles: Terminal, Files, Code, Settings and every installed app. */
+.desktop-app,
+.desktop-app .desktop-icon {
+  border-radius: 0 !important;
+}
+
+/* Keep every desktop launcher and interactive control square-cornered. */
+button,
+[role="button"],
+[data-slot="button"],
+.desktop-app,
+.desktop-app .desktop-icon { border-radius: 0 !important; }
