@@ -1,0 +1,2 @@
+import { noStore, sessionCookie } from "../../_shared/d1-registration";
+export const onRequestPost: PagesFunction = async () => noStore({success:true},200,{"Set-Cookie":sessionCookie("")+"; Max-Age=0"});

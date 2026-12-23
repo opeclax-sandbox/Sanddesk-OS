@@ -40,3 +40,15 @@ Platform configuration is readable and editable through `webdev.config`. Default
 ## Project branding
 
 The canonical Opeclax Sandbox mark is `assets/branding/opeclax-sandbox.svg`. The app shell uses the copy in `client/public/branding/`, while the GitHub Pages landing page uses `docs/assets/opeclax-sandbox.svg`. Project metadata is recorded in `brand.json`. Keep these copies in sync when the identity changes.
+
+## Email-approved member registration
+
+Member registration is served by the Express backend and proxied by Cloudflare Pages Functions. Configure these values before enabling the flow:
+
+- Backend secrets: `GMAIL_APP_PASSWORD` (Google App Password for `wwwihost0@gmail.com`, stored as a secret), `PUBLIC_APP_URL` (the public Sanddesk-OS origin), and the existing `DATABASE_URL`.
+- Cloudflare Pages environment variable: `SANDDESK_BACKEND_URL` (the HTTPS origin of the deployed Express backend, without an API path).
+- Install dependencies and apply the checked-in migration `drizzle/0001_registration_approval.sql` using the project's migration process.
+
+The sender is fixed to `wwwihost0@gmail.com`. Approval messages are sent individually to the three configured Admin recipients. Each Admin receives a distinct 48-hour, single-use token. Opening a link only displays a confirmation page; the decision is recorded only after an explicit POST confirmation. The first committed decision wins and invalidates the other tokens. Passwords are stored as scrypt hashes and are never included in email.
+
+Google 2-Step Verification is required to create an App Password, but it does not itself provide the SMTP credential. Do not commit the App Password or paste it into chat. Add it only to the backend's secret environment configuration.

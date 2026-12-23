@@ -52,10 +52,8 @@ jobs:
       - name: Configure Git object format for repository
         run: git config --global init.defaultObjectFormat sha256
 
-      - name: Checkout feature branch
+      - name: Checkout tested revision
         uses: actions/checkout@v4
-        with:
-          ref: feat/unified-ecosystem-control-center
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -85,7 +83,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { createRequire } from "node:module";
-          import { readFileSync } from "node:fs";
+          import { readFileSync, readdirSync } from "node:fs";
           import { dirname, join } from "node:path";
           const require = createRequire(import.meta.url);
           let dir = dirname(require.resolve("drizzle-kit"));
@@ -126,7 +124,7 @@ jobs:
             probeUrl.pathname = `/${probeDb}`;
             const db = await mysql.createConnection(probeUrl.toString());
             try {
-              const files = readdirSync("drizzle").filter((f) => /^\d+_.*\.sql$/.test(f)).sort();
+              const files = readdirSync("drizzle").filter((f) => /^\d+_.*\.sql$/.test(f) && !f.endsWith("_workflow_builder.sql")).sort();
               if (!files.length) throw new Error("No generated SQL migration file found.");
               for (const file of files) {
                 const sql = readFileSync(`drizzle/${file}`, "utf8");
@@ -153,8 +151,25 @@ jobs:
           }
           NODE
 
-      - name: Apply migration to disposable MySQL with Drizzle Kit
-        run: pnpm exec drizzle-kit migrate
+      - name: Apply initial users table and generated Drizzle schema to disposable MySQL
+        run: |
+          node --input-type=module <<'NODE'
+          import mysql from "mysql2/promise";
+          import { readFileSync, readdirSync } from "node:fs";
+          const db = await mysql.createConnection(process.env.DATABASE_URL);
+          try {
+            const generated = readdirSync("drizzle").find((name) => /^\d+_workflow_builder\.sql$/.test(name));
+            if (!generated) throw new Error("Drizzle Kit did not produce the expected schema migration.");
+            for (const file of ["drizzle/0000_initial_users.sql", "drizzle/" + generated]) {
+              const sql = readFileSync(file, "utf8");
+              const statements = sql.split("--> statement-breakpoint").map((statement) => statement.trim()).filter(Boolean);
+              console.log(`Applying ${file}: ${statements.length} statements`);
+              for (let i = 0; i < statements.length; i++) await db.query(statements[i]);
+            }
+          } finally {
+            await db.end();
+          }
+          NODE
 
       - name: Verify tables and foreign keys
         run: |
@@ -168,12 +183,16 @@ jobs:
             const actual = new Set(rows.map((row) => row.TABLE_NAME));
             const expected = [
               "users",
+              "registrationRequests",
+              "registrationApprovalTokens",
               "workflows",
               "integrations",
               "workflowExecutions",
               "workflowExecutionLogs",
               "workflowApiKeys",
-              "__drizzle_migrations"
+              "approvalTeamMembers",
+              "approvalRequests",
+              "approvalAuditEvents"
             ];
             const missing = expected.filter((name) => !actual.has(name));
             if (missing.length) throw new Error("Missing tables: " + missing.join(", "));
@@ -182,13 +201,17 @@ jobs:
               "SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL"
             );
             const expectedKeys = [
+              ["registrationApprovalTokens", "registrationRequests"],
               ["workflows", "users"],
               ["integrations", "users"],
               ["workflowExecutions", "workflows"],
               ["workflowExecutions", "users"],
               ["workflowExecutionLogs", "workflowExecutions"],
               ["workflowApiKeys", "workflows"],
-              ["workflowApiKeys", "users"]
+              ["workflowApiKeys", "users"],
+              ["approvalTeamMembers", "users"],
+              ["approvalRequests", "users"],
+              ["approvalAuditEvents", "users"]
             ];
             for (const [table, parent] of expectedKeys) {
               if (!keys.some((key) => key.TABLE_NAME === table && key.REFERENCED_TABLE_NAME === parent)) {
