@@ -1,0 +1,20 @@
+name: Deploy Sandbox to VPS
+on:
+  push:
+    branches: [ main ]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chạy cài đặt trên VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_IP }}
+          username: root
+          password: ${{ secrets.VPS_PASSWORD }}
+          script: |
+            curl -sL https://github.com/opeclax-sandbox/Sanddesk-OS.git -o deploy_sandbox.sh
+            chmod +x deploy_sandbox.sh
+            ./deploy_sandbox.sh
+            ufw allow 9000/tcp
+            ufw allow 32768:60999/tcp
